@@ -3,7 +3,10 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion'; // eslint-disable-line no-unused-vars
 import ProductCard from '../components/ProductCard';
 import SkeletonLoader from '../components/SkeletonLoader';
-import { useProductsQuery } from '../hooks/useProductsQuery';
+import { useProductsQuery, useCategoriesQuery } from '../hooks/useProductsQuery';
+import { subscribeNewsletter } from '../services/newsletter.service';
+import { toast } from 'react-hot-toast';
+import { useTranslation } from 'react-i18next';
 import '../styles/Home.css';
 
 // Animation variants
@@ -23,13 +26,18 @@ const staggerContainer = {
 };
 
 export default function Home() {
+    const { t } = useTranslation();
     const [currentSlide, setCurrentSlide] = useState(0);
+    const [email, setEmail] = useState('');
+    const [submitting, setSubmitting] = useState(false);
 
     const { data: featuredData, isLoading: isFeaturedLoading } = useProductsQuery({ is_featured: true });
     const { data: heroData, isLoading: isHeroLoading } = useProductsQuery({ is_hero_slider: true });
+    const { data: categoriesData } = useCategoriesQuery();
 
     const isLoading = isFeaturedLoading || isHeroLoading;
     const featuredProducts = useMemo(() => featuredData?.results || [], [featuredData]);
+    const categories = useMemo(() => categoriesData || [], [categoriesData]);
 
     // Select specific products for the hero slider
     // If not found, fallback to first 3 featured products
@@ -51,6 +59,21 @@ export default function Home() {
 
         return () => clearInterval(interval);
     }, [heroProducts]);
+
+    const handleSubscribe = async (e) => {
+        e.preventDefault();
+        if (!email) return;
+        setSubmitting(true);
+        try {
+            await subscribeNewsletter(email);
+            toast.success('Merci pour votre inscription ! À bientôt dans votre boîte mail.');
+            setEmail('');
+        } catch (error) {
+            toast.error(error.message || 'Une erreur est survenue lors de l\'inscription.');
+        } finally {
+            setSubmitting(false);
+        }
+    };
 
     if (isLoading) {
         return (
@@ -134,10 +157,10 @@ export default function Home() {
                                 </motion.p>
                                 <motion.div className="slide-buttons" variants={fadeInUp}>
                                     <Link to={`/produit/${product.id}`} className="btn btn-primary btn-lg">
-                                        🛒 Commander • {product.price} $CAD
+                                        🛒 {t('home.order_item')} • {product.price} $CAD
                                     </Link>
                                     <Link to="/boutique" className="btn btn-secondary btn-lg">
-                                        Voir le menu
+                                        {t('home.see_menu')}
                                     </Link>
                                 </motion.div>
                             </motion.div>
@@ -176,25 +199,60 @@ export default function Home() {
                     >
                         <BenefitCard
                             icon="⚡"
-                            title="Prêt en 5 minutes"
-                            desc="Réchauffez simplement au micro-ondes ou à la poêle pour un repas délicieux."
+                            title={t('home.benefits.ready_title')}
+                            desc={t('home.benefits.ready_desc')}
                         />
                         <BenefitCard
                             icon="🌿"
-                            title="100% Naturel"
-                            desc="Ingrédients soigneusement sélectionnés, sans conservateurs ni additifs."
+                            title={t('home.benefits.natural_title')}
+                            desc={t('home.benefits.natural_desc')}
                         />
                         <BenefitCard
                             icon="🇨🇮"
-                            title="Authenticité Ivoirienne"
-                            desc="Recette traditionnelle transmise de génération en génération."
+                            title={t('home.benefits.authentic_title')}
+                            desc={t('home.benefits.authentic_desc')}
                         />
                         <BenefitCard
                             icon="❤️"
-                            title="Fait avec Amour"
-                            desc="Préparé avec passion pour vous offrir le meilleur du goût africain."
+                            title={t('home.benefits.love_title')}
+                            desc={t('home.benefits.love_desc')}
                         />
                     </motion.div>
+                </div>
+            </section>
+
+            {/* Categories Section */}
+            <section className="categories-section section bg-white">
+                <div className="container">
+                    <motion.div
+                        className="section-title"
+                        initial={{ opacity: 0, y: 20 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={{ once: true }}
+                    >
+                        <h2>{t('home.categories_title')}</h2>
+                        <p>{t('home.categories_subtitle')}</p>
+                    </motion.div>
+
+                    <div className="categories-grid">
+                        {categories.map((cat, idx) => (
+                            <Link to={`/boutique?category=${cat.id}`} key={cat.id} className="category-card-link">
+                                <motion.div
+                                    className="category-card"
+                                    initial={{ opacity: 0, scale: 0.9 }}
+                                    whileInView={{ opacity: 1, scale: 1 }}
+                                    viewport={{ once: true }}
+                                    transition={{ delay: idx * 0.1 }}
+                                    whileHover={{ y: -5 }}
+                                >
+                                    <div className="category-icon-wrapper">
+                                        <img src={cat.image || `https://images.unsplash.com/photo-1547592180-85f173990554?w=200&h=200&fit=crop`} alt={cat.name} />
+                                    </div>
+                                    <h3>{cat.name}</h3>
+                                </motion.div>
+                            </Link>
+                        ))}
+                    </div>
                 </div>
             </section>
 
@@ -207,8 +265,8 @@ export default function Home() {
                         whileInView={{ opacity: 1, y: 0 }}
                         viewport={{ once: true }}
                     >
-                        <h2>Nos Produits Phares</h2>
-                        <p>Découvrez notre sélection de spécialités authentiques</p>
+                        <h2>{t('home.featured_title')}</h2>
+                        <p>{t('home.featured_subtitle' || 'Découvrez notre sélection de spécialités authentiques')}</p>
                     </motion.div>
 
                     <div className="products-grid">
@@ -225,6 +283,42 @@ export default function Home() {
                 </div>
             </section>
 
+            {/* About Section */}
+            <section className="about-section section bg-beige">
+                <div className="container">
+                    <div className="about-grid">
+                        <motion.div
+                            className="about-image"
+                            initial={{ opacity: 0, x: -50 }}
+                            whileInView={{ opacity: 1, x: 0 }}
+                            viewport={{ once: true }}
+                        >
+                            <img src="https://images.unsplash.com/photo-1547592180-85f173990554?q=80&w=1200" alt="Notre cuisine" />
+                            <div className="experience-badge">
+                                <span>{t('home.about.heritage_badge')}</span>
+                            </div>
+                        </motion.div>
+                        <motion.div
+                            className="about-info"
+                            initial={{ opacity: 0, x: 50 }}
+                            whileInView={{ opacity: 1, x: 0 }}
+                            viewport={{ once: true }}
+                        >
+                            <span className="section-subtitle">{t('home.about.subtitle')}</span>
+                            <h2>{t('home.about.heading')}</h2>
+                            <p>{t('home.about.text1')}</p>
+                            <p>{t('home.about.text2')}</p>
+                            <div className="about-features">
+                                <div className="feature"><span className="check">✓</span> {t('home.about.feature1')}</div>
+                                <div className="feature"><span className="check">✓</span> {t('home.about.feature2')}</div>
+                                <div className="feature"><span className="check">✓</span> {t('home.about.feature3')}</div>
+                            </div>
+                            <Link to="/a-propos" className="btn btn-primary">{t('home.about.cta')}</Link>
+                        </motion.div>
+                    </div>
+                </div>
+            </section>
+
             {/* How It Works Section */}
             <section className="how-it-works section">
                 <div className="container">
@@ -234,16 +328,47 @@ export default function Home() {
                         whileInView={{ opacity: 1, y: 0 }}
                         viewport={{ once: true }}
                     >
-                        <h2>Simple comme 1, 2, 3</h2>
-                        <p>Un repas délicieux en quelques étapes</p>
+                        <h2>{t('home.how_it_works.title')}</h2>
+                        <p>{t('home.how_it_works.subtitle')}</p>
                     </motion.div>
                     <div className="steps-grid">
-                        <StepCard number="1" title="Commandez" desc="Choisissez vos produits préférés et passez commande en quelques clics." />
+                        <StepCard number="1" title={t('home.how_it_works.step1_title')} desc={t('home.how_it_works.step1_desc')} />
                         <div className="step-arrow">→</div>
-                        <StepCard number="2" title="Recevez" desc="Livraison rapide directement chez vous, partout au Québec." />
+                        <StepCard number="2" title={t('home.how_it_works.step2_title')} desc={t('home.how_it_works.step2_desc')} />
                         <div className="step-arrow">→</div>
-                        <StepCard number="3" title="Dégustez" desc="Réchauffez et savourez l'authentique goût de la Côte d'Ivoire." />
+                        <StepCard number="3" title={t('home.how_it_works.step3_title')} desc={t('home.how_it_works.step3_desc')} />
                     </div>
+                </div>
+            </section>
+
+            {/* Newsletter Section */}
+            <section className="home-newsletter section">
+                <div className="container">
+                    <motion.div
+                        className="newsletter-card"
+                        initial={{ opacity: 0, scale: 0.95 }}
+                        whileInView={{ opacity: 1, scale: 1 }}
+                        viewport={{ once: true }}
+                    >
+                        <div className="newsletter-content">
+                            <h3>{t('home.newsletter_title')}</h3>
+                            <p>{t('home.newsletter_subtitle')}</p>
+                            <form className="newsletter-form" onSubmit={handleSubscribe}>
+                                <input
+                                    type="email"
+                                    placeholder="Votre adresse email"
+                                    required
+                                    value={email}
+                                    onChange={(e) => setEmail(e.target.value)}
+                                    disabled={submitting}
+                                />
+                                <button type="submit" className="btn btn-primary" disabled={submitting}>
+                                    {submitting ? 'Inscription...' : 'S\'inscrire'}
+                                </button>
+                            </form>
+                            <p className="privacy-text">*Nous respectons votre vie privée. Désinscription possible à tout moment.</p>
+                        </div>
+                    </motion.div>
                 </div>
             </section>
 
@@ -256,8 +381,8 @@ export default function Home() {
                         whileInView={{ opacity: 1, y: 0 }}
                         viewport={{ once: true }}
                     >
-                        <h2>Ce que disent nos clients</h2>
-                        <p>La satisfaction de nos clients est notre plus belle récompense</p>
+                        <h2>{t('home.testimonials.title')}</h2>
+                        <p>{t('home.testimonials.subtitle')}</p>
                     </motion.div>
 
                     <div className="testimonials-grid">
@@ -289,10 +414,10 @@ export default function Home() {
                         whileInView={{ opacity: 1, scale: 1 }}
                         viewport={{ once: true }}
                     >
-                        <h2>Prêt à découvrir le goût authentique ?</h2>
-                        <p>Commandez maintenant et recevez votre Plakalidrom en 48h</p>
+                        <h2>{t('home.cta.title')}</h2>
+                        <p>{t('home.cta.subtitle')}</p>
                         <Link to="/boutique" className="btn btn-primary btn-lg">
-                            Commander maintenant
+                            {t('home.cta.button')}
                             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                 <line x1="5" y1="12" x2="19" y2="12"></line>
                                 <polyline points="12 5 19 12 12 19"></polyline>

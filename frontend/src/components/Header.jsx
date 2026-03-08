@@ -6,10 +6,12 @@ import { useAuth } from '../context/useAuth';
 import { useWishlist } from '../context/useWishlist';
 import ThemeToggle from './ThemeToggle';
 import SearchBar from './SearchBar';
+import { useTranslation } from 'react-i18next';
 import logo from '../assets/images/logo.png';
 import '../styles/Header.css';
 
 export default function Header() {
+    const { t, i18n } = useTranslation();
     const { cartCount } = useCart();
     const { wishlist } = useWishlist();
     const { user, isAuthenticated, logout } = useAuth();
@@ -17,6 +19,10 @@ export default function Header() {
     const [userMenuOpen, setUserMenuOpen] = useState(false);
     const [scrolled, setScrolled] = useState(false);
     const location = useLocation();
+
+    const changeLanguage = (lng) => {
+        i18n.changeLanguage(lng);
+    };
 
     // Handle scroll effect
     useEffect(() => {
@@ -58,16 +64,31 @@ export default function Header() {
 
                 {/* Navigation */}
                 <nav className={`nav ${menuOpen ? 'nav-open' : ''}`}>
-                    <Link to="/" className="nav-link">Accueil</Link>
-                    <Link to="/boutique" className="nav-link">Boutique</Link>
-                    <Link to="/a-propos" className="nav-link">À propos</Link>
-                    <Link to="/contact" className="nav-link">Contact</Link>
+                    <Link to="/" className="nav-link">{t('nav.home')}</Link>
+                    <Link to="/boutique" className="nav-link">{t('nav.shop')}</Link>
+                    <Link to="/a-propos" className="nav-link">{t('nav.about')}</Link>
+                    <Link to="/contact" className="nav-link">{t('nav.contact')}</Link>
                 </nav>
 
                 <SearchBar />
 
                 {/* Actions */}
                 <div className="header-actions">
+                    <div className="language-switcher">
+                        <button
+                            className={`lang-btn ${i18n.language === 'fr' ? 'active' : ''}`}
+                            onClick={() => changeLanguage('fr')}
+                        >
+                            FR
+                        </button>
+                        <span className="lang-divider">|</span>
+                        <button
+                            className={`lang-btn ${i18n.language.startsWith('en') ? 'active' : ''}`}
+                            onClick={() => changeLanguage('en')}
+                        >
+                            EN
+                        </button>
+                    </div>
                     <ThemeToggle />
 
                     {/* User Menu */}
@@ -102,16 +123,16 @@ export default function Header() {
                                             <strong>{user?.full_name}</strong>
                                             <span>{user?.email}</span>
                                         </div>
-                                        <Link to="/profil" className="dropdown-link">Mon profil</Link>
-                                        <Link to="/commandes" className="dropdown-link">Mes commandes</Link>
-                                        <Link to="/fidelite" className="dropdown-link">⭐ Ma Fidélité</Link>
+                                        <Link to="/profil" className="dropdown-link">{t('nav.profile')}</Link>
+                                        <Link to="/commandes" className="dropdown-link">{t('nav.orders_history' || 'Mes commandes')}</Link>
+                                        <Link to="/fidelite" className="dropdown-link">⭐ {t('nav.loyalty')}</Link>
                                         {user?.role === 'admin' && (
                                             <Link to="/admin/dashboard" className="dropdown-link" style={{ color: 'var(--color-primary)', fontWeight: 'bold' }}>
                                                 📊 Dashboard Admin
                                             </Link>
                                         )}
                                         <button onClick={handleLogout} className="dropdown-link logout-btn">
-                                            Déconnexion
+                                            {t('nav.logout')}
                                         </button>
                                     </motion.div>
                                 )}

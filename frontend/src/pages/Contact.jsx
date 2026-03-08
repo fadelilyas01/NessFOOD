@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { sendContactForm } from '../services/core.service';
+import { toast } from 'react-hot-toast';
 import '../styles/Contact.css';
 
 export default function Contact() {
@@ -9,11 +11,20 @@ export default function Contact() {
         message: ''
     });
     const [submitted, setSubmitted] = useState(false);
+    const [loading, setLoading] = useState(false);
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
-        // Simulate form submission
-        setSubmitted(true);
+        setLoading(true);
+        try {
+            await sendContactForm(formData);
+            setSubmitted(true);
+            toast.success('Message envoyé !');
+        } catch (error) {
+            toast.error(error.message || "Une erreur est survenue.");
+        } finally {
+            setLoading(false);
+        }
     };
 
     const handleChange = (e) => {

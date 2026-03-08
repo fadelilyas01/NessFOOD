@@ -3,9 +3,11 @@ import { Link } from 'react-router-dom';
 import { useCart } from '../context/useCart';
 import { toast } from 'react-hot-toast';
 import axios from 'axios';
+import { useTranslation } from 'react-i18next';
 import '../styles/Cart.css';
 
 export default function Cart() {
+    const { t } = useTranslation();
     const { cartItems, updateQuantity, removeFromCart, cartTotal, clearCart } = useCart();
     const [couponCode, setCouponCode] = useState('');
     const [appliedCoupon, setAppliedCoupon] = useState(null);
@@ -16,10 +18,10 @@ export default function Cart() {
             <main className="cart-empty">
                 <div className="container text-center">
                     <div className="empty-icon">🛒</div>
-                    <h1>Votre panier est vide</h1>
-                    <p>Découvrez nos délicieux produits et commencez vos achats !</p>
+                    <h1>{t('cart.empty')}</h1>
+                    <p>{t('cart.empty_subtitle' || 'Découvrez nos délicieux produits et commencez vos achats !')}</p>
                     <Link to="/boutique" className="btn btn-primary btn-lg">
-                        Découvrir nos produits
+                        {t('cart.continue_shopping')}
                     </Link>
                 </div>
             </main>
@@ -69,7 +71,7 @@ export default function Cart() {
     return (
         <main className="cart-page">
             <div className="container">
-                <h1>Mon Panier</h1>
+                <h1>{t('cart.title')}</h1>
 
                 <div className="cart-layout">
                     {/* Cart Items */}
@@ -126,16 +128,16 @@ export default function Cart() {
                         ))}
 
                         <button className="clear-cart-btn" onClick={clearCart}>
-                            Vider le panier
+                            {t('cart.clear_cart')}
                         </button>
                     </div>
 
                     {/* Cart Summary */}
                     <div className="cart-summary">
-                        <h2>Récapitulatif</h2>
+                        <h2>{t('cart.summary')}</h2>
 
                         <div className="summary-row">
-                            <span>Sous-total</span>
+                            <span>{t('cart.subtotal')}</span>
                             <span>{cartTotal.toFixed(2)} $CAD</span>
                         </div>
 
@@ -155,7 +157,7 @@ export default function Cart() {
                                 <div className="coupon-input-group" style={{ display: 'flex', gap: '0.5rem' }}>
                                     <input
                                         type="text"
-                                        placeholder="Code promo"
+                                        placeholder={t('cart.coupon_placeholder')}
                                         value={couponCode}
                                         onChange={(e) => setCouponCode(e.target.value)}
                                         style={{ flex: 1, padding: '0.5rem', border: '1px solid var(--color-gray-light)', borderRadius: 'var(--radius-sm)' }}
@@ -166,7 +168,7 @@ export default function Cart() {
                                         disabled={!couponCode || isApplyingCoupon}
                                         style={{ padding: '0.5rem 1rem' }}
                                     >
-                                        {isApplyingCoupon ? '...' : 'Appliquer'}
+                                        {isApplyingCoupon ? '...' : t('cart.coupon_apply')}
                                     </button>
                                 </div>
                             )}
@@ -174,30 +176,30 @@ export default function Cart() {
 
                         {discountAmount > 0 && (
                             <div className="summary-row" style={{ color: 'var(--color-green)' }}>
-                                <span>Remise</span>
+                                <span>{t('cart.discount' || 'Remise')}</span>
                                 <span>-{discountAmount.toFixed(2)} $CAD</span>
                             </div>
                         )}
 
                         <div className="summary-row">
-                            <span>Livraison</span>
-                            <span>{shippingCost === 0 ? 'Gratuite' : '5.90 $CAD'}</span>
+                            <span>{t('cart.shipping')}</span>
+                            <span>{shippingCost === 0 ? t('cart.shipping_free') : '5.90 $CAD'}</span>
                         </div>
 
                         {/* Tax Calculations */}
                         <div className="summary-row tax-row">
-                            <span>TPS (5%)</span>
+                            <span>{t('cart.tax_tps')}</span>
                             <span>{(subtotalAfterDiscount * 0.05).toFixed(2)} $CAD</span>
                         </div>
                         <div className="summary-row tax-row">
-                            <span>TVQ (9.975%)</span>
+                            <span>{t('cart.tax_tvq')}</span>
                             <span>{(subtotalAfterDiscount * 0.09975).toFixed(2)} $CAD</span>
                         </div>
 
                         {subtotalAfterDiscount < 50 ? (
                             <div className="shipping-progress">
                                 <div className="progress-text">
-                                    Plus que <strong>{(50 - subtotalAfterDiscount).toFixed(2)} $</strong> pour la livraison gratuite !
+                                    {t('cart.shipping_progress', { amount: (50 - subtotalAfterDiscount).toFixed(2) })}
                                 </div>
                                 <div className="progress-track" style={{ marginTop: '0.5rem' }}>
                                     <div
@@ -208,11 +210,11 @@ export default function Cart() {
                             </div>
                         ) : (
                             <div className="shipping-success">
-                                🎉 Livraison gratuite débloquée !
+                                {t('cart.shipping_unlocked')}
                             </div>
                         )}
                         <div className="summary-total">
-                            <span>Total (TTC)</span>
+                            <span>{t('cart.total')}</span>
                             <span>{finalTotal.toFixed(2)} $CAD</span>
                         </div>
 
@@ -230,7 +232,7 @@ export default function Cart() {
                         </div>
 
                         <Link to="/boutique" className="continue-shopping">
-                            ← Continuer mes achats
+                            ← {t('cart.continue_shopping')}
                         </Link>
                     </div>
                 </div>

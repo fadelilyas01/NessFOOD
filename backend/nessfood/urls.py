@@ -20,6 +20,7 @@ urlpatterns = [
     path('api/v1/orders/', include('apps.orders.urls')),
     path('api/v1/payments/', include('apps.payments.urls')),
     path('api/v1/newsletter/', include('apps.newsletter.urls')),
+    path('api/v1/core/', include('apps.core.urls')),
     
     # API Documentation
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),

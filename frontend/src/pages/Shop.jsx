@@ -2,9 +2,11 @@ import { useState } from 'react';
 import ProductCard from '../components/ProductCard';
 import SkeletonLoader from '../components/SkeletonLoader';
 import { useProductsQuery, useCategoriesQuery } from '../hooks/useProductsQuery';
+import { useTranslation } from 'react-i18next';
 import '../styles/Shop.css';
 
 export default function Shop() {
+    const { t } = useTranslation();
     const [filter, setFilter] = useState('all');
     const [dietaryFilter, setDietaryFilter] = useState('all');
     const [sortBy, setSortBy] = useState('featured');
@@ -16,7 +18,7 @@ export default function Shop() {
     const fetchedCategories = categoriesData?.results || categoriesData || [];
 
     const categories = [
-        { id: 'all', name: 'Tous les produits' },
+        { id: 'all', name: t('shop.filter_all') },
         ...fetchedCategories.map(c => ({ id: c.slug, name: c.name }))
     ];
 
@@ -68,8 +70,8 @@ export default function Shop() {
             {/* Hero Banner */}
             <section className="shop-hero">
                 <div className="container">
-                    <h1>Notre Boutique</h1>
-                    <p>Découvrez tous nos produits authentiques préparés avec amour</p>
+                    <h1>{t('shop.title')}</h1>
+                    <p>{t('shop.subtitle')}</p>
                 </div>
             </section>
 
@@ -97,6 +99,7 @@ export default function Shop() {
                                     key={diet}
                                     className={`filter-btn-sm ${dietaryFilter === diet ? 'active' : ''}`}
                                     onClick={() => setDietaryFilter(diet)}
+                                    // ... inline styles ...
                                     style={{
                                         padding: '5px 15px',
                                         borderRadius: '20px',
@@ -108,23 +111,23 @@ export default function Shop() {
                                         transition: 'all 0.3s ease'
                                     }}
                                 >
-                                    {diet === 'all' ? 'Tous les régimes' : diet}
+                                    {diet === 'all' ? t('shop.dietary_all') : t(`shop.dietary_${diet.toLowerCase()}` || diet)}
                                 </button>
                             ))}
                         </div>
 
                         <div className="filter-sort">
-                            <label htmlFor="sort">Trier par:</label>
+                            <label htmlFor="sort">{t('shop.sort_label')}</label>
                             <select
                                 id="sort"
                                 value={sortBy}
                                 onChange={(e) => setSortBy(e.target.value)}
                                 className="sort-select"
                             >
-                                <option value="featured">Mis en avant</option>
-                                <option value="price-asc">Prix croissant</option>
-                                <option value="price-desc">Prix décroissant</option>
-                                <option value="name">Nom</option>
+                                <option value="featured">{t('shop.sort_featured')}</option>
+                                <option value="price-asc">{t('shop.sort_price_asc')}</option>
+                                <option value="price-desc">{t('shop.sort_price_desc')}</option>
+                                <option value="name">{t('shop.sort_name')}</option>
                             </select>
                         </div>
                     </div>
@@ -138,7 +141,7 @@ export default function Shop() {
 
                     {filteredProducts.length === 0 && (
                         <div className="no-products">
-                            <p>Aucun produit trouvé dans cette catégorie.</p>
+                            <p>{t('shop.no_products')}</p>
                         </div>
                     )}
                 </div>
@@ -151,29 +154,29 @@ export default function Shop() {
                         <div className="info-item">
                             <span className="info-icon">🚚</span>
                             <div>
-                                <strong>Livraison rapide</strong>
-                                <p>Expédié sous 24h</p>
+                                <strong>{t('shop.info.shipping_title')}</strong>
+                                <p>{t('shop.info.shipping_desc')}</p>
                             </div>
                         </div>
                         <div className="info-item">
                             <span className="info-icon">🔒</span>
                             <div>
-                                <strong>Paiement sécurisé</strong>
-                                <p>CB, PayPal, Apple Pay</p>
+                                <strong>{t('shop.info.payment_title')}</strong>
+                                <p>{t('shop.info.payment_desc')}</p>
                             </div>
                         </div>
                         <div className="info-item">
                             <span className="info-icon">📞</span>
                             <div>
-                                <strong>Service client</strong>
-                                <p>À votre écoute 7j/7</p>
+                                <strong>{t('shop.info.service_title')}</strong>
+                                <p>{t('shop.info.service_desc')}</p>
                             </div>
                         </div>
                         <div className="info-item">
                             <span className="info-icon">✨</span>
                             <div>
-                                <strong>Qualité garantie</strong>
-                                <p>Satisfait ou remboursé</p>
+                                <strong>{t('shop.info.quality_title')}</strong>
+                                <p>{t('shop.info.quality_desc')}</p>
                             </div>
                         </div>
                     </div>

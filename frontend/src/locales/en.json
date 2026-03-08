@@ -1,0 +1,31 @@
+{
+    "common": {
+        "loading": "Loading...",
+        "error": "An error occurred.",
+        "success": "Success!",
+        "view_all": "View all",
+        "see_more": "See more",
+        "explore": "Explore"
+    },
+    "nav": {
+        "home": "Home",
+        "shop": "Shop",
+        "about": "About",
+        "contact": "Contact",
+        "loyalty": "Loyalty",
+        "cart": "Cart",
+        "profile": "Profile",
+        "login": "Login",
+        "logout": "Logout"
+    },
+    "home": {
+        "hero_title": "Plakalidrom Excellence",
+        "hero_subtitle": "Discover the authentic taste of Ivory Coast, delivered to your door.",
+        "cta_button": "Discover the Menu",
+        "categories_title": "Shop by Category",
+        "featured_title": "Our Featured Products",
+        "about_title": "Our Story",
+        "newsletter_title": "Join the Ness Food Family",
+        "newsletter_subtitle": "Sign up for exclusive offers and get 10% off your first order."
+    }
+}

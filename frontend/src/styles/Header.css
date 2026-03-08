@@ -78,6 +78,42 @@
     gap: var(--space-4);
 }
 
+.language-switcher {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    background: rgba(0, 0, 0, 0.05);
+    padding: 2px 8px;
+    border-radius: var(--radius-full);
+    border: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.lang-btn {
+    background: transparent;
+    border: none;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--color-gray);
+    cursor: pointer;
+    transition: all 0.2s;
+    padding: 2px 4px;
+    border-radius: 4px;
+}
+
+.lang-btn.active {
+    color: var(--color-orange);
+}
+
+.lang-btn:hover:not(.active) {
+    color: var(--color-brown);
+}
+
+.lang-divider {
+    font-size: 0.75rem;
+    color: var(--color-gray-light);
+    opacity: 0.5;
+}
+
 .auth-btn {
     background: var(--color-brown);
     color: var(--color-white);

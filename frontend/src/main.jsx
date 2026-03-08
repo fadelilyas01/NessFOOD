@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import * as Sentry from '@sentry/react'
 import { registerSW } from 'virtual:pwa-register'
 import './styles/index.css'
+import './i18n'
 import App from './App.jsx'
 
 // Register PWA Service Worker

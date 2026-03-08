@@ -1,0 +1,31 @@
+{
+    "common": {
+        "loading": "Chargement...",
+        "error": "Une erreur est survenue.",
+        "success": "Succès !",
+        "view_all": "Voir tout",
+        "see_more": "Voir plus",
+        "explore": "Explorer"
+    },
+    "nav": {
+        "home": "Accueil",
+        "shop": "Boutique",
+        "about": "À Propos",
+        "contact": "Contact",
+        "loyalty": "Fidélité",
+        "cart": "Panier",
+        "profile": "Profil",
+        "login": "Connexion",
+        "logout": "Déconnexion"
+    },
+    "home": {
+        "hero_title": "L'Excellence du Plakalidrom",
+        "hero_subtitle": "Découvrez le goût authentique de la Côte d'Ivoire, livré chez vous.",
+        "cta_button": "Découvrir le Menu",
+        "categories_title": "Parcourir par Catégorie",
+        "featured_title": "Nos Produits Phares",
+        "about_title": "Notre Histoire",
+        "newsletter_title": "Rejoignez la famille Ness Food",
+        "newsletter_subtitle": "Inscrivez-vous pour recevoir nos offres exclusives et 10% de réduction."
+    }
+}
