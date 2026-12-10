@@ -39,18 +39,16 @@ jobs:
 
       - name: Django deploy security check
         working-directory: ./backend
-        env:
-          DEBUG: "False"
-          SECRET_KEY: "ci-deploy-check-ephemeral-secret-key-at-least-32-chars"
         run: |
+          export DEBUG="False"
+          export SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
           python manage.py check --deploy
 
       - name: Run tests with pytest
         working-directory: ./backend
-        env:
-          DEBUG: "True"
-          SECRET_KEY: "ci-test-ephemeral-secret-key-not-for-production-32chars"
         run: |
+          export DEBUG="True"
+          export SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
           pytest
 
   frontend-tests:

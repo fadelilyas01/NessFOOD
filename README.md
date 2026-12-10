@@ -117,21 +117,15 @@ npm run dev
 
 L'application frontend sera servie sur `http://localhost:5173`. Les points de terminaison de l'API sont préconfigurés pour cibler `http://localhost:8000/api/v1` dans `frontend/src/services/apiClient.js`.
 
-## Comptes de Test (Défaut)
+## Comptes de Développement Local
 
-Pour faciliter vos tests et l'exploration de la plateforme en environnement local, les profils de test suivants sont pré-générés ou peuvent être créés simplement :
+En développement local (`DEBUG=True`), créez votre compte administrateur via la commande Django standard :
 
-### 👑 Administrateur (Gestion Backoffice)
+```bash
+python manage.py createsuperuser
+```
 
-* **Email** : `admin@nessfood.com`
-* **Mot de passe** : `Admin123!`
-* **Accès** : `http://localhost:8000/admin` (Gestion des produits, codes promo, commandes)
-
-### 👤 Client (Boutique Frontend)
-
-* **Email** : `client@nessfood.com`
-* **Mot de passe** : `Client123!`
-* **Accès** : `http://localhost:5173/` (Commandes, paiement Stripe, wishlist)
+Ou utilisez la commande `python manage.py seed_users` après avoir défini les variables d'environnement `SEED_ADMIN_PASSWORD`, `SEED_MANAGER_PASSWORD` et `SEED_USER_PASSWORD` dans votre fichier `.env` local (désactivée en production).
 
 ## Intégration API & Authentification
 
