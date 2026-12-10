@@ -62,6 +62,7 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
         extra_kwargs = {
             'first_name': {'required': True},
             'last_name': {'required': True},
+            'username': {'required': False, 'allow_blank': True},
         }
     
     def validate(self, attrs):
@@ -73,6 +74,9 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
     
     def create(self, validated_data):
         validated_data.pop('password_confirm')
+        # Default username to normalized email to avoid prefix collisions and enumeration
+        if not validated_data.get('username'):
+            validated_data['username'] = validated_data['email'].strip().lower()
         user = User.objects.create_user(**validated_data)
         return user
 

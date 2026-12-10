@@ -8,6 +8,8 @@ import uuid
 import logging
 from decimal import Decimal
 from django.conf import settings
+from django.db import transaction
+from django.db.models import F
 from django.utils import timezone
 from django.core.mail import EmailMessage, send_mail
 from django.template.loader import render_to_string
@@ -50,47 +52,51 @@ class StripeService:
         
         # Build line items from order
         line_items = cls._build_line_items(order)
-        
-        # Create checkout session with all options
-        session = stripe.checkout.Session.create(
-            payment_method_types=['card'],
-            line_items=line_items,
-            mode='payment',
-            success_url=f"{success_url}?session_id={{CHECKOUT_SESSION_ID}}",
-            cancel_url=cancel_url,
-            customer_email=order.shipping_email,
-            currency=cls.DEFAULT_CURRENCY,
-            
-            # Metadata for webhook processing
-            metadata={
+
+        # Build success URL safely whether or not it already has query parameters
+        separator = '&' if '?' in success_url else '?'
+        formatted_success_url = f"{success_url}{separator}session_id={{CHECKOUT_SESSION_ID}}"
+
+        # Build checkout session parameters
+        session_params = {
+            'payment_method_types': ['card'],
+            'line_items': line_items,
+            'mode': 'payment',
+            'success_url': formatted_success_url,
+            'cancel_url': cancel_url,
+            'customer_email': order.shipping_email,
+            'currency': cls.DEFAULT_CURRENCY,
+            'metadata': {
                 'order_id': str(order.id),
                 'order_number': order.order_number,
                 'user_id': str(order.user.id) if order.user else '',
             },
-            
-            # Payment intent data
-            payment_intent_data={
+            'payment_intent_data': {
                 'metadata': {
                     'order_id': str(order.id),
                     'order_number': order.order_number,
                 },
                 'description': f"Commande Ness Food #{order.order_number}",
             },
-            
-            # Shipping address collection (optional)
-            # shipping_address_collection={'allowed_countries': ['CA', 'FR']},
-            
-            # Billing address collection
-            billing_address_collection='auto',
-            
-            # Allow promotion codes (future feature)
-            allow_promotion_codes=True,
-            
-            # Expiration (30 minutes)
-            expires_at=int((timezone.now() + timezone.timedelta(minutes=30)).timestamp()),
-            
-            idempotency_key=idempotency_key,
-        )
+            'billing_address_collection': 'auto',
+            'expires_at': int((timezone.now() + timezone.timedelta(minutes=30)).timestamp()),
+            'idempotency_key': idempotency_key,
+        }
+
+        # Apply server-verified order discount if present
+        if order.discount_amount and order.discount_amount > 0:
+            stripe_coupon = stripe.Coupon.create(
+                amount_off=cls._to_cents(order.discount_amount),
+                currency=cls.DEFAULT_CURRENCY,
+                duration='once',
+                name=f"Remise {order.coupon.code}" if order.coupon else "Remise commande",
+            )
+            session_params['discounts'] = [{'coupon': stripe_coupon.id}]
+        else:
+            session_params['allow_promotion_codes'] = True
+
+        # Create checkout session
+        session = stripe.checkout.Session.create(**session_params)
         
         # Save session ID to order
         order.stripe_checkout_session_id = session.id
@@ -191,11 +197,67 @@ class StripeService:
             ValueError: If payload is invalid
             stripe.error.SignatureVerificationError: If signature is invalid
         """
+        if not settings.STRIPE_WEBHOOK_SECRET:
+            raise ValueError("STRIPE_WEBHOOK_SECRET is not configured")
+
         return stripe.Webhook.construct_event(
             payload,
             sig_header,
             settings.STRIPE_WEBHOOK_SECRET
         )
+
+    @classmethod
+    def mark_order_paid(cls, order_id, payment_intent_id=None, clear_cart=True, send_email=True):
+        """
+        Atomically transition a PENDING order to PAID, decrement product stock,
+        credit loyalty points exactly once, and optionally clear cart / send email.
+        Returns (order, transitioned) where transitioned is True only on first transition.
+        """
+        from apps.orders.models import Order
+        from apps.products.models import Product
+        from apps.users.models import LoyaltyProfile
+
+        with transaction.atomic():
+            try:
+                order = Order.objects.select_for_update().get(id=order_id)
+            except Order.DoesNotExist:
+                logger.error(f"Order {order_id} not found")
+                return None, False
+
+            if order.status != Order.Status.PENDING:
+                return order, False
+
+            order.status = Order.Status.PAID
+            if payment_intent_id:
+                order.stripe_payment_intent_id = payment_intent_id
+            order.paid_at = timezone.now()
+            order.save(update_fields=['status', 'stripe_payment_intent_id', 'paid_at', 'updated_at'])
+
+            # Decrement product stock atomically (clamped at 0)
+            for item in order.items.select_related('product').all():
+                if item.product_id:
+                    product = Product.objects.select_for_update().get(pk=item.product_id)
+                    product.stock = max(0, product.stock - item.quantity)
+                    product.save(update_fields=['stock'])
+
+            # Credit loyalty points atomically exactly once
+            if order.user_id:
+                points = int(order.total)
+                if points > 0:
+                    LoyaltyProfile.objects.filter(user_id=order.user_id).update(
+                        points=F('points') + points,
+                        total_points_earned=F('total_points_earned') + points,
+                    )
+
+            # Clear user's cart
+            if clear_cart and order.user and hasattr(order.user, 'cart'):
+                order.user.cart.clear()
+
+        if send_email:
+            cls._send_payment_confirmation_email(order)
+
+        logger.info(f"Order {order.order_number} marked as paid")
+        return order, True
     
     @classmethod
     def handle_checkout_completed(cls, session):
@@ -217,33 +279,15 @@ class StripeService:
             return None
         
         try:
-            order = Order.objects.get(id=order_id)
-            
-            # Prevent double processing
-            if order.status != Order.Status.PENDING:
+            order, transitioned = cls.mark_order_paid(
+                order_id=order_id,
+                payment_intent_id=session.get('payment_intent', ''),
+                clear_cart=True,
+                send_email=True,
+            )
+            if not transitioned and order is not None:
                 logger.warning(f"Order {order.order_number} already processed, status: {order.status}")
-                return order
-            
-            # Update order status
-            order.status = Order.Status.PAID
-            order.stripe_payment_intent_id = session.get('payment_intent', '')
-            order.paid_at = timezone.now()
-            order.save()
-            
-            # Clear user's cart
-            if order.user and hasattr(order.user, 'cart'):
-                order.user.cart.clear()
-            
-            # Send confirmation email
-            cls._send_payment_confirmation_email(order)
-            
-            logger.info(f"Order {order.order_number} marked as paid")
-            
             return order
-            
-        except Order.DoesNotExist:
-            logger.error(f"Order {order_id} not found")
-            return None
         except Exception as e:
             logger.error(f"Error processing checkout completion: {e}")
             return None
@@ -264,13 +308,12 @@ class StripeService:
         
         try:
             order = Order.objects.get(order_number=order_number)
-            if order.status == Order.Status.PENDING:
-                order.status = Order.Status.PAID
-                order.stripe_payment_intent_id = payment_intent['id']
-                order.paid_at = timezone.now()
-                order.save()
-                
-                logger.info(f"Payment succeeded for order {order_number}")
+            cls.mark_order_paid(
+                order_id=order.id,
+                payment_intent_id=payment_intent['id'],
+                clear_cart=True,
+                send_email=True,
+            )
         except Order.DoesNotExist:
             logger.error(f"Order {order_number} not found for payment intent")
     
@@ -289,17 +332,15 @@ class StripeService:
             return
         
         try:
-            order = Order.objects.get(order_number=order_number)
-            
-            # Restore stock
-            for item in order.items.all():
-                if item.product:
-                    item.product.stock += item.quantity
-                    item.product.save()
-            
-            order.status = Order.Status.CANCELLED
-            order.admin_notes = f"Paiement échoué - {timezone.now().strftime('%Y-%m-%d %H:%M')}"
-            order.save()
+            with transaction.atomic():
+                order = Order.objects.select_for_update().get(order_number=order_number)
+                if order.status != Order.Status.PENDING:
+                    return
+
+                # Stock is only decremented upon payment confirmation; do not inflate stock on failure
+                order.status = Order.Status.CANCELLED
+                order.admin_notes = f"Paiement échoué - {timezone.now().strftime('%Y-%m-%d %H:%M')}"
+                order.save(update_fields=['status', 'admin_notes', 'updated_at'])
             
             # Send failure notification email
             cls._send_payment_failed_email(order)
@@ -324,20 +365,16 @@ class StripeService:
             return
         
         try:
-            order = Order.objects.get(id=order_id)
-            
-            if order.status == Order.Status.PENDING:
-                # Restore stock
-                for item in order.items.all():
-                    if item.product:
-                        item.product.stock += item.quantity
-                        item.product.save()
+            with transaction.atomic():
+                order = Order.objects.select_for_update().get(id=order_id)
                 
-                order.status = Order.Status.CANCELLED
-                order.admin_notes = "Session de paiement expirée"
-                order.save()
-                
-                logger.info(f"Order {order.order_number} cancelled - session expired")
+                if order.status == Order.Status.PENDING:
+                    # Stock is only decremented upon payment confirmation; do not inflate stock on expiry
+                    order.status = Order.Status.CANCELLED
+                    order.admin_notes = "Session de paiement expirée"
+                    order.save(update_fields=['status', 'admin_notes', 'updated_at'])
+                    
+                    logger.info(f"Order {order.order_number} cancelled - session expired")
                 
         except Order.DoesNotExist:
             pass

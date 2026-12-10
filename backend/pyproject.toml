@@ -28,5 +28,7 @@ sections = ["FUTURE", "STDLIB", "DJANGO", "THIRDPARTY", "FIRSTPARTY", "LOCALFOLD
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "nessfood.settings"
+testpaths = ["apps"]
 python_files = ["tests.py", "test_*.py", "*_tests.py"]
-addopts = "--nomigrations --cov=. --cov-report=html"
+norecursedirs = ["venv", ".venv", "__pycache__", "migrations"]
+addopts = "--nomigrations --cov=apps --cov-report=term-missing"

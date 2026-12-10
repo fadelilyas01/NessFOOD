@@ -124,7 +124,7 @@ export default function Header() {
                                             <span>{user?.email}</span>
                                         </div>
                                         <Link to="/profil" className="dropdown-link">{t('nav.profile')}</Link>
-                                        <Link to="/commandes" className="dropdown-link">{t('nav.orders_history' || 'Mes commandes')}</Link>
+                                        <Link to="/commandes" className="dropdown-link">{t('nav.orders_history', 'Mes commandes')}</Link>
                                         <Link to="/fidelite" className="dropdown-link">⭐ {t('nav.loyalty')}</Link>
                                         {user?.role === 'admin' && (
                                             <Link to="/admin/dashboard" className="dropdown-link" style={{ color: 'var(--color-primary)', fontWeight: 'bold' }}>

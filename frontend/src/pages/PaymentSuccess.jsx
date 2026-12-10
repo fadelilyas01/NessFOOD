@@ -7,29 +7,51 @@ import '../styles/PaymentResult.css';
 export default function PaymentSuccess() {
     const [searchParams] = useSearchParams();
     const [order, setOrder] = useState(null);
+    const [error, setError] = useState(null);
     const [loading, setLoading] = useState(true);
     const { clearCart } = useCart();
 
     useEffect(() => {
-        const loadOrder = async () => {
-            const orderNumber = searchParams.get('order');
-            const sessionId = searchParams.get('session_id');
+        const controller = new AbortController();
+        const orderNumber = searchParams.get('order');
+        const sessionId = searchParams.get('session_id');
 
-            if (orderNumber) {
-                try {
-                    const data = await getPaymentSuccess(orderNumber, sessionId);
-                    if (data.order) {
-                        setOrder(data.order);
-                        clearCart();
-                    }
-                } catch (error) {
-                    console.error('Failed to load order:', error);
+        // Purge sensitive Stripe session_id and order number from URL history immediately
+        if (orderNumber || sessionId) {
+            window.history.replaceState({}, document.title, window.location.pathname);
+        }
+
+        const loadOrder = async () => {
+            if (!orderNumber) {
+                setError('Impossible de vérifier la commande : référence manquante.');
+                setLoading(false);
+                return;
+            }
+
+            try {
+                const data = await getPaymentSuccess(orderNumber, sessionId, controller.signal);
+                if (data?.order) {
+                    setOrder(data.order);
+                    clearCart();
+                } else {
+                    setError('La confirmation de votre paiement n\'a pas encore pu être vérifiée.');
+                }
+            } catch (err) {
+                if (err?.name !== 'CanceledError' && err?.code !== 'ERR_CANCELED') {
+                    setError(
+                        'Nous n\'avons pas pu confirmer votre paiement pour le moment. ' +
+                        'Vérifiez votre historique de commandes ou contactez notre support.'
+                    );
+                }
+            } finally {
+                if (!controller.signal.aborted) {
+                    setLoading(false);
                 }
             }
-            setLoading(false);
         };
 
         loadOrder();
+        return () => controller.abort();
     }, [searchParams, clearCart]);
 
     if (loading) {
@@ -39,6 +61,30 @@ export default function PaymentSuccess() {
                     <div className="result-card loading">
                         <div className="spinner"></div>
                         <p>Vérification du paiement...</p>
+                    </div>
+                </div>
+            </main>
+        );
+    }
+
+    // Fail-secure: never render payment success without server verification
+    if (error || !order) {
+        return (
+            <main className="payment-result-page cancel">
+                <div className="container">
+                    <div className="result-card">
+                        <h1>Vérification requise</h1>
+                        <p className="result-subtitle">
+                            {error || 'Impossible de vérifier le statut de votre commande.'}
+                        </p>
+                        <div className="result-actions">
+                            <Link to="/commandes" className="btn btn-primary">
+                                Voir mes commandes
+                            </Link>
+                            <Link to="/contact" className="btn btn-secondary">
+                                Contacter le support
+                            </Link>
+                        </div>
                     </div>
                 </div>
             </main>
@@ -60,22 +106,20 @@ export default function PaymentSuccess() {
                         Merci pour votre commande. Un email de confirmation vous a été envoyé.
                     </p>
 
-                    {order && (
-                        <div className="order-details">
-                            <div className="order-row">
-                                <span>Numéro de commande</span>
-                                <strong>#{order.order_number}</strong>
-                            </div>
-                            <div className="order-row">
-                                <span>Total payé</span>
-                                <strong>{parseFloat(order.total).toFixed(2)} $CAD</strong>
-                            </div>
-                            <div className="order-row">
-                                <span>Livraison estimée</span>
-                                <strong>2-3 jours ouvrés</strong>
-                            </div>
+                    <div className="order-details">
+                        <div className="order-row">
+                            <span>Numéro de commande</span>
+                            <strong>#{order.order_number}</strong>
                         </div>
-                    )}
+                        <div className="order-row">
+                            <span>Total payé</span>
+                            <strong>{parseFloat(order.total).toFixed(2)} $CAD</strong>
+                        </div>
+                        <div className="order-row">
+                            <span>Livraison estimée</span>
+                            <strong>2-3 jours ouvrés</strong>
+                        </div>
+                    </div>
 
                     <div className="result-actions">
                         <Link to="/" className="btn btn-primary">

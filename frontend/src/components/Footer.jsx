@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { toast } from 'react-hot-toast';
 import logo from '../assets/images/logo.png';
 import '../styles/Footer.css';
 
@@ -82,10 +83,10 @@ export default function Footer() {
                                 btn.innerText = '...';
                                 const { subscribeNewsletter } = await import('../services/api');
                                 await subscribeNewsletter(email);
-                                alert('Merci pour votre inscription !');
+                                toast.success('Merci pour votre inscription !');
                                 e.target.reset();
-                            } catch (err) {
-                                alert(err.message);
+                            } catch {
+                                toast.error('Impossible de finaliser votre inscription pour le moment.');
                             } finally {
                                 btn.disabled = false;
                                 btn.innerText = originalText;

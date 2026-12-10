@@ -1,5 +1,7 @@
 name: CI Pipeline
 
+permissions: read-all
+
 on:
   push:
     branches: [main, master]
@@ -11,10 +13,10 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
 
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
           python-version: "3.10"
 
@@ -23,15 +25,31 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install pytest pytest-django flake8 coverage pytest-cov
+          pip install pytest pytest-django flake8 coverage pytest-cov pip-audit
+
+      - name: Audit Python dependencies (Zero-CVE)
+        working-directory: ./backend
+        run: |
+          pip-audit -r requirements.txt
 
       - name: Lint with flake8
         working-directory: ./backend
         run: |
-          flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+          flake8 apps nessfood --count --select=E9,F63,F7,F82 --show-source --statistics
+
+      - name: Django deploy security check
+        working-directory: ./backend
+        env:
+          DEBUG: "False"
+          SECRET_KEY: "ci-deploy-check-ephemeral-secret-key-at-least-32-chars"
+        run: |
+          python manage.py check --deploy
 
       - name: Run tests with pytest
         working-directory: ./backend
+        env:
+          DEBUG: "True"
+          SECRET_KEY: "ci-test-ephemeral-secret-key-not-for-production-32chars"
         run: |
           pytest
 
@@ -39,16 +57,20 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
 
       - name: Use Node.js
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
 
       - name: Install dependencies
         working-directory: ./frontend
         run: npm ci
+
+      - name: Audit NPM dependencies (Zero-CVE)
+        working-directory: ./frontend
+        run: npm audit --audit-level=moderate
 
       - name: Lint
         working-directory: ./frontend

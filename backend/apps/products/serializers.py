@@ -2,9 +2,31 @@
 Serializers for Products app.
 """
 
+import os
 from rest_framework import serializers
 from django.db.models import Avg
 from .models import Category, Product, ProductImage, Tag, Review
+
+MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024  # 5 MB
+ALLOWED_IMAGE_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.webp'}
+
+
+def validate_uploaded_image(value):
+    """
+    Validate uploaded image size and extension (blocks SVG stored XSS and oversized files).
+    """
+    if not value:
+        return value
+    ext = os.path.splitext(getattr(value, 'name', ''))[1].lower()
+    if ext not in ALLOWED_IMAGE_EXTENSIONS:
+        raise serializers.ValidationError(
+            "Format d'image non autorisé. Utilisez JPG, PNG ou WebP."
+        )
+    if getattr(value, 'size', 0) > MAX_IMAGE_SIZE_BYTES:
+        raise serializers.ValidationError(
+            "L'image dépasse la taille maximale autorisée de 5 Mo."
+        )
+    return value
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -16,6 +38,9 @@ class CategorySerializer(serializers.ModelSerializer):
     class Meta:
         model = Category
         fields = ['id', 'name', 'slug', 'description', 'image', 'product_count']
+
+    def validate_image(self, value):
+        return validate_uploaded_image(value)
     
     def get_product_count(self, obj):
         return obj.products.filter(is_active=True).count()
@@ -28,6 +53,9 @@ class ProductImageSerializer(serializers.ModelSerializer):
     class Meta:
         model = ProductImage
         fields = ['id', 'image', 'alt_text', 'is_primary', 'order']
+
+    def validate_image(self, value):
+        return validate_uploaded_image(value)
 
 
 class TagSerializer(serializers.ModelSerializer):
@@ -119,8 +147,13 @@ class ProductDetailSerializer(serializers.ModelSerializer):
 
 class ProductAdminSerializer(serializers.ModelSerializer):
     """
-    Serializer for product admin (create/update).
+    Serializer for product admin (create/update) with explicit field allowlist.
     """
     class Meta:
         model = Product
-        fields = '__all__'
+        fields = [
+            'id', 'name', 'slug', 'description', 'short_description',
+            'price', 'original_price', 'weight', 'stock', 'category',
+            'tags', 'instructions', 'nutrition_info', 'related_products',
+            'is_active', 'is_featured', 'is_hero_slider',
+        ]

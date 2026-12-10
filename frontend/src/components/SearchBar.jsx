@@ -96,7 +96,7 @@ export default function SearchBar() {
                                 {products.map((product) => (
                                     <li key={product.id} onClick={() => handleProductClick(product.id)}>
                                         <img
-                                            src={product.images[0]?.image || 'https://via.placeholder.com/50'}
+                                            src={product.images?.[0]?.image || '/favicon.png'}
                                             alt={product.name}
                                             className="search-result-img"
                                         />

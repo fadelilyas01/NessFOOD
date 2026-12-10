@@ -123,11 +123,11 @@ class Order(models.Model):
     
     @staticmethod
     def generate_order_number():
-        """Generate unique order number."""
-        import random
+        """Generate unique order number using CSPRNG."""
+        import secrets
         import string
         prefix = 'NF'
-        unique_id = ''.join(random.choices(string.digits, k=8))
+        unique_id = ''.join(secrets.choice(string.digits) for _ in range(8))
         return f"{prefix}{unique_id}"
     
     @property

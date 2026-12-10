@@ -2,13 +2,19 @@
 Views for user authentication and profile management.
 """
 
+import secrets
+from datetime import timedelta
+from django.db import transaction
+from django.utils import timezone
 from rest_framework import generics, status, permissions
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView
 from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.token_blacklist.models import OutstandingToken, BlacklistedToken
 from django.contrib.auth import get_user_model
 
+from apps.orders.models import Coupon
 from .serializers import (
     CustomTokenObtainPairSerializer,
     UserRegistrationSerializer,
@@ -16,7 +22,7 @@ from .serializers import (
     ChangePasswordSerializer,
     ShippingAddressSerializer,
 )
-from .models import ShippingAddress
+from .models import ShippingAddress, LoyaltyProfile
 
 User = get_user_model()
 
@@ -24,8 +30,10 @@ User = get_user_model()
 class CustomTokenObtainPairView(TokenObtainPairView):
     """
     Custom login view that returns JWT tokens with user info.
+    Protected by strict brute-force rate limiting.
     """
     serializer_class = CustomTokenObtainPairSerializer
+    throttle_scope = 'auth_login'
 
 
 class UserRegistrationView(generics.CreateAPIView):
@@ -35,6 +43,7 @@ class UserRegistrationView(generics.CreateAPIView):
     queryset = User.objects.all()
     serializer_class = UserRegistrationSerializer
     permission_classes = [permissions.AllowAny]
+    throttle_scope = 'auth_register'
     
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
@@ -80,9 +89,13 @@ class ChangePasswordView(APIView):
         
         request.user.set_password(serializer.validated_data['new_password'])
         request.user.save()
+
+        # Revoke all existing refresh tokens for this user upon password change
+        for token in OutstandingToken.objects.filter(user=request.user):
+            BlacklistedToken.objects.get_or_create(token=token)
         
         return Response({
-            'message': 'Mot de passe modifié avec succès.'
+            'message': 'Mot de passe modifié avec succès. Veuillez vous reconnecter.'
         })
 
 
@@ -129,49 +142,53 @@ class ShippingAddressDetailView(generics.RetrieveUpdateDestroyAPIView):
         return ShippingAddress.objects.filter(user=self.request.user)
 
 
-from apps.orders.models import Coupon
-from django.utils import timezone
-from datetime import timedelta
-import uuid
-
 class RedeemLoyaltyView(APIView):
     """
     Convert loyalty points into a discount coupon.
     100 points = $10 discount.
+    Uses atomic row-level locking to prevent TOCTOU double-redemption.
     """
     permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = 'loyalty'
 
     def post(self, request):
         user = request.user
-        if not hasattr(user, 'loyalty_profile'):
-            return Response({'error': 'Profil de fidélité non trouvé.'}, status=status.HTTP_404_NOT_FOUND)
-            
         points_to_redeem = 100
         discount_value = 10.00
-            
-        profile = user.loyalty_profile
-        if profile.points < points_to_redeem:
-            return Response({'error': f'Solde insuffisant. Il vous faut {points_to_redeem} points.'}, status=status.HTTP_400_BAD_REQUEST)
-            
-        # Deduct points
-        profile.points -= points_to_redeem
-        profile.save()
-        
-        # Generates a code like LOYALTY10-A1B2C3D4
-        suffix = str(uuid.uuid4()).split('-')[0].upper()
-        code = f"LOYALTY10-{suffix}"
-        
-        # Create Coupon
-        coupon = Coupon.objects.create(
-            code=code,
-            valid_from=timezone.now(),
-            valid_to=timezone.now() + timedelta(days=90),
-            is_active=True,
-            is_percentage=False,
-            discount_value=discount_value,
-            max_uses=1
-        )
-        
+
+        with transaction.atomic():
+            try:
+                profile = LoyaltyProfile.objects.select_for_update().get(user=user)
+            except LoyaltyProfile.DoesNotExist:
+                return Response(
+                    {'error': 'Profil de fidélité non trouvé.'},
+                    status=status.HTTP_404_NOT_FOUND
+                )
+
+            if profile.points < points_to_redeem:
+                return Response(
+                    {'error': f'Solde insuffisant. Il vous faut {points_to_redeem} points.'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            # Deduct points atomically under lock
+            profile.points -= points_to_redeem
+            profile.save(update_fields=['points', 'updated_at'])
+
+            # Generate CSPRNG coupon code (48 bits of entropy)
+            suffix = secrets.token_hex(6).upper()
+            code = f"LOYALTY10-{suffix}"
+
+            coupon = Coupon.objects.create(
+                code=code,
+                valid_from=timezone.now(),
+                valid_to=timezone.now() + timedelta(days=90),
+                is_active=True,
+                is_percentage=False,
+                discount_value=discount_value,
+                max_uses=1
+            )
+
         return Response({
             'message': 'Points convertis avec succès !',
             'coupon_code': coupon.code,

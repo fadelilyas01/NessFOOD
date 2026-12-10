@@ -129,8 +129,8 @@ export default function Contact() {
                                                 placeholder="Écrivez votre message ici..."
                                             ></textarea>
                                         </div>
-                                        <button type="submit" className="btn btn-primary btn-lg">
-                                            Envoyer le message
+                                        <button type="submit" className="btn btn-primary btn-lg" disabled={loading}>
+                                            {loading ? 'Envoi en cours...' : 'Envoyer le message'}
                                         </button>
                                     </form>
                                 </>

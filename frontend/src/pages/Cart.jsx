@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useCart } from '../context/useCart';
 import { toast } from 'react-hot-toast';
-import axios from 'axios';
+import { apiClient } from '../services/apiClient';
 import { useTranslation } from 'react-i18next';
 import '../styles/Cart.css';
 
@@ -19,7 +19,7 @@ export default function Cart() {
                 <div className="container text-center">
                     <div className="empty-icon">🛒</div>
                     <h1>{t('cart.empty')}</h1>
-                    <p>{t('cart.empty_subtitle' || 'Découvrez nos délicieux produits et commencez vos achats !')}</p>
+                    <p>{t('cart.empty_subtitle', 'Découvrez nos délicieux produits et commencez vos achats !')}</p>
                     <Link to="/boutique" className="btn btn-primary btn-lg">
                         {t('cart.continue_shopping')}
                     </Link>
@@ -29,18 +29,20 @@ export default function Cart() {
     }
 
     const handleApplyCoupon = async () => {
-        if (!couponCode) return;
+        if (!couponCode.trim() || isApplyingCoupon) return;
         setIsApplyingCoupon(true);
         try {
-            const token = localStorage.getItem('token');
-            const res = await axios.post('http://localhost:8000/api/orders/validate-coupon/',
-                { code: couponCode },
-                { headers: { Authorization: `Bearer ${token}` } }
-            );
+            const res = await apiClient.post('/orders/validate-coupon/', {
+                code: couponCode.trim(),
+            });
             setAppliedCoupon(res.data.coupon);
             toast.success(res.data.message);
         } catch (err) {
-            toast.error(err.response?.data?.error || 'Code invalide.');
+            if (err.response?.status === 401) {
+                toast.error('Veuillez vous connecter pour appliquer un code promo.');
+            } else {
+                toast.error(err.response?.data?.error || 'Code promo invalide ou expiré.');
+            }
             setAppliedCoupon(null);
         } finally {
             setIsApplyingCoupon(false);
@@ -63,8 +65,11 @@ export default function Cart() {
         discountAmount = Math.min(discountAmount, cartTotal);
     }
 
+    const FREE_SHIPPING_THRESHOLD = 35;
+    const STANDARD_SHIPPING_COST = 4.99;
+
     const subtotalAfterDiscount = Math.max(0, cartTotal - discountAmount);
-    const shippingCost = subtotalAfterDiscount >= 50 ? 0 : 5.90;
+    const shippingCost = subtotalAfterDiscount >= FREE_SHIPPING_THRESHOLD ? 0 : STANDARD_SHIPPING_COST;
     const taxes = (subtotalAfterDiscount + shippingCost) * 0.14975;
     const finalTotal = subtotalAfterDiscount + shippingCost + taxes;
 
@@ -176,35 +181,35 @@ export default function Cart() {
 
                         {discountAmount > 0 && (
                             <div className="summary-row" style={{ color: 'var(--color-green)' }}>
-                                <span>{t('cart.discount' || 'Remise')}</span>
+                                <span>{t('cart.discount', 'Remise')}</span>
                                 <span>-{discountAmount.toFixed(2)} $CAD</span>
                             </div>
                         )}
 
-                        <div className="summary-row">
+                        <div className="summary-row tabular-nums">
                             <span>{t('cart.shipping')}</span>
-                            <span>{shippingCost === 0 ? t('cart.shipping_free') : '5.90 $CAD'}</span>
+                            <span>{shippingCost === 0 ? t('cart.shipping_free') : `${STANDARD_SHIPPING_COST.toFixed(2)} $CAD`}</span>
                         </div>
 
                         {/* Tax Calculations */}
-                        <div className="summary-row tax-row">
+                        <div className="summary-row tax-row tabular-nums">
                             <span>{t('cart.tax_tps')}</span>
                             <span>{(subtotalAfterDiscount * 0.05).toFixed(2)} $CAD</span>
                         </div>
-                        <div className="summary-row tax-row">
+                        <div className="summary-row tax-row tabular-nums">
                             <span>{t('cart.tax_tvq')}</span>
                             <span>{(subtotalAfterDiscount * 0.09975).toFixed(2)} $CAD</span>
                         </div>
 
-                        {subtotalAfterDiscount < 50 ? (
+                        {subtotalAfterDiscount < FREE_SHIPPING_THRESHOLD ? (
                             <div className="shipping-progress">
                                 <div className="progress-text">
-                                    {t('cart.shipping_progress', { amount: (50 - subtotalAfterDiscount).toFixed(2) })}
+                                    {t('cart.shipping_progress', { amount: (FREE_SHIPPING_THRESHOLD - subtotalAfterDiscount).toFixed(2) })}
                                 </div>
                                 <div className="progress-track" style={{ marginTop: '0.5rem' }}>
                                     <div
                                         className="progress-fill"
-                                        style={{ width: `${Math.min((subtotalAfterDiscount / 50) * 100, 100)}%` }}
+                                        style={{ width: `${Math.min((subtotalAfterDiscount / FREE_SHIPPING_THRESHOLD) * 100, 100)}%` }}
                                     ></div>
                                 </div>
                             </div>

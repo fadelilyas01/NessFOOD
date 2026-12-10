@@ -111,7 +111,7 @@ export default function Shop() {
                                         transition: 'all 0.3s ease'
                                     }}
                                 >
-                                    {diet === 'all' ? t('shop.dietary_all') : t(`shop.dietary_${diet.toLowerCase()}` || diet)}
+                                    {diet === 'all' ? t('shop.dietary_all') : t(`shop.dietary_${diet.toLowerCase()}`, diet)}
                                 </button>
                             ))}
                         </div>

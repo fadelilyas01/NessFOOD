@@ -9,24 +9,34 @@ export function AuthProvider({ children }) {
 
     // Vérifier si l'utilisateur est connecté au montage
     useEffect(() => {
+        let isMounted = true;
         const checkAuth = async () => {
-            const token = localStorage.getItem('access_token');
+            const token = api.getAuthToken();
             if (token) {
                 try {
                     const userData = await api.getProfile();
-                    setUser(userData);
-                    setIsAuthenticated(true);
+                    if (isMounted) {
+                        setUser(userData);
+                        setIsAuthenticated(true);
+                    }
                 } catch {
                     // Token expiré ou invalide
                     api.clearAuthTokens();
-                    setUser(null);
-                    setIsAuthenticated(false);
+                    if (isMounted) {
+                        setUser(null);
+                        setIsAuthenticated(false);
+                    }
                 }
             }
-            setLoading(false);
+            if (isMounted) {
+                setLoading(false);
+            }
         };
 
         checkAuth();
+        return () => {
+            isMounted = false;
+        };
     }, []);
 
     const login = useCallback(async (email, password) => {
@@ -63,8 +73,8 @@ export function AuthProvider({ children }) {
     const logout = useCallback(async () => {
         try {
             await api.logout();
-        } catch (error) {
-            console.error('Logout error:', error);
+        } catch {
+            // Ensure local state is always cleared on logout
         } finally {
             setUser(null);
             setIsAuthenticated(false);
@@ -75,8 +85,8 @@ export function AuthProvider({ children }) {
         try {
             const userData = await api.getProfile();
             setUser(userData);
-        } catch (error) {
-            console.error('Failed to refresh profile', error);
+        } catch {
+            // Keep existing profile state on transient error
         }
     }, []);
 

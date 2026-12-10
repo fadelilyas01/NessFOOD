@@ -6,7 +6,10 @@ export function WishlistProvider({ children }) {
     const [wishlist, setWishlist] = useState(() => {
         try {
             const saved = localStorage.getItem('wishlist');
-            return saved ? JSON.parse(saved) : [];
+            const parsed = saved ? JSON.parse(saved) : [];
+            return Array.isArray(parsed)
+                ? parsed.filter(item => item && typeof item === 'object' && item.id != null)
+                : [];
         } catch {
             return [];
         }

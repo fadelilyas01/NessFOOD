@@ -1,4 +1,4 @@
-import { apiClient, setAuthTokens, clearAuthTokens } from './apiClient';
+import { apiClient, getRefreshToken, setAuthTokens, clearAuthTokens } from './apiClient';
 
 export async function register(userData) {
     const response = await apiClient.post('/auth/register/', userData);
@@ -16,12 +16,12 @@ export async function login(email, password) {
 }
 
 export async function logout() {
-    const refresh = localStorage.getItem('refresh_token');
+    const refresh = getRefreshToken();
     if (refresh) {
         try {
             await apiClient.post('/auth/logout/', { refresh });
-        } catch (e) {
-            console.error(e);
+        } catch {
+            // Proceed to local token cleanup even if server logout fails
         }
     }
     clearAuthTokens();

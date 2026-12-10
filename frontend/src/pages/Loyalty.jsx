@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { motion } from 'framer-motion'; // eslint-disable-line no-unused-vars
 import { toast } from 'react-hot-toast';
 import { useAuth } from '../context/useAuth';
@@ -9,14 +9,17 @@ export default function Loyalty() {
     const { user, refreshProfile } = useAuth();
     const [loading, setLoading] = useState(false);
     const [lastCoupon, setLastCoupon] = useState(null);
+    const [copied, setCopied] = useState(false);
+    const isRedeemingRef = useRef(false);
 
     const points = user?.loyalty_profile?.points || 0;
     const totalEarned = user?.loyalty_profile?.total_points_earned || 0;
-    const progressPercentage = Math.min((points / 100) * 100, 100);
+    const progressRatio = Math.min(points / 100, 1);
     const canRedeem = points >= 100;
 
     const handleRedeem = async () => {
-        if (!canRedeem) return;
+        if (!canRedeem || isRedeemingRef.current) return;
+        isRedeemingRef.current = true;
         setLoading(true);
         try {
             const data = await userService.redeemLoyaltyPoints();
@@ -25,11 +28,25 @@ export default function Loyalty() {
                 code: data.coupon_code,
                 discount: data.discount
             });
-            await refreshProfile(); // Refresh points
+            setCopied(false);
+            await refreshProfile();
         } catch (error) {
-            toast.error(error.response?.data?.error || 'Erreur lors de la conversion des points');
+            toast.error(error.response?.data?.error || 'Impossible de convertir vos points pour le moment.');
         } finally {
+            isRedeemingRef.current = false;
             setLoading(false);
+        }
+    };
+
+    const handleCopyCode = async () => {
+        if (!lastCoupon?.code) return;
+        try {
+            await navigator.clipboard.writeText(lastCoupon.code);
+            setCopied(true);
+            toast.success('Code promo copié !');
+            setTimeout(() => setCopied(false), 2500);
+        } catch {
+            toast.error('Impossible de copier automatiquement. Sélectionnez le code manuellement.');
         }
     };
 
@@ -52,7 +69,7 @@ export default function Loyalty() {
                     transition={{ delay: 0.1 }}
                 >
                     <h2>Solde Actuel</h2>
-                    <div className="points-display">
+                    <div className="points-display tabular-nums">
                         <span className="points-number">{points}</span>
                         <span className="points-label">pts</span>
                     </div>
@@ -61,38 +78,48 @@ export default function Loyalty() {
                         <div className="progress-bar-bg">
                             <motion.div
                                 className="progress-bar-fill"
-                                initial={{ width: 0 }}
-                                animate={{ width: `${progressPercentage}%` }}
-                                transition={{ duration: 1, ease: "easeOut" }}
+                                style={{ width: '100%', transformOrigin: 'left center' }}
+                                initial={{ scaleX: 0 }}
+                                animate={{ scaleX: progressRatio }}
+                                transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
                             ></motion.div>
                         </div>
                         <p className="progress-text">
                             {canRedeem
                                 ? "Félicitations ! Vous pouvez générer un coupon."
-                                : `Encore ${100 - points} points pour un coupon de 10$.`
+                                : `Encore ${100 - points} points pour un coupon de 10 $.`
                             }
                         </p>
                     </div>
 
                     <button
+                        type="button"
                         className="btn btn-primary redeem-btn"
                         disabled={!canRedeem || loading}
                         onClick={handleRedeem}
                     >
-                        {loading ? 'Conversion en cours...' : 'Convertir 100 pts en 10$'}
+                        {loading ? 'Conversion sécurisée...' : 'Convertir 100 pts en 10 $'}
                     </button>
 
                     {lastCoupon && (
                         <motion.div
                             className="coupon-success"
-                            initial={{ opacity: 0, height: 0 }}
-                            animate={{ opacity: 1, height: 'auto' }}
+                            initial={{ opacity: 0, y: 8 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
                         >
-                            <h3>🎉 Votre Coupon est prêt !</h3>
-                            <div className="coupon-code-box">
+                            <h3>Votre coupon est prêt !</h3>
+                            <div className="coupon-code-box" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-3)' }}>
                                 <code>{lastCoupon.code}</code>
+                                <button
+                                    type="button"
+                                    className="btn btn-secondary btn-sm"
+                                    onClick={handleCopyCode}
+                                >
+                                    {copied ? 'Copié' : 'Copier'}
+                                </button>
                             </div>
-                            <p>Utilisez ce code lors de votre prochaine commande pour obtenir <strong>{lastCoupon.discount}$</strong> de réduction.</p>
+                            <p>Utilisez ce code lors de votre prochaine commande pour obtenir <strong>{lastCoupon.discount} $</strong> de réduction.</p>
                         </motion.div>
                     )}
                 </motion.div>

@@ -14,6 +14,7 @@ from .serializers import (
 )
 from apps.cart.models import Cart
 from .models import Coupon
+from django.db import transaction
 from django.utils import timezone
 from django.db.models import Sum, Count, F
 from django.db.models.functions import TruncDate
@@ -71,60 +72,55 @@ class CreateOrderView(APIView):
             }, status=status.HTTP_400_BAD_REQUEST)
         
         
-        # Apply Coupon
-        coupon = None
-        discount_amount = 0
-        coupon_code = serializer.validated_data.pop('coupon_code', None)
-        
-        if coupon_code:
-            try:
-                coupon = Coupon.objects.get(code__iexact=coupon_code)
-                if coupon.is_valid:
-                    if coupon.is_percentage:
-                        discount_amount = (cart.total * coupon.discount_value) / 100
-                    else:
-                        discount_amount = coupon.discount_value
-                    # Ensure discount doesn't exceed subtotal
-                    discount_amount = min(discount_amount, cart.total)
-                    
-                    # increment usage
-                    coupon.used_count += 1
-                    coupon.save()
-            except Coupon.DoesNotExist:
-                pass
-        
-        final_total = max(0, cart.total - discount_amount) + cart.shipping_cost
+        # Create order atomically with row-level locks on coupon and stock checks
+        with transaction.atomic():
+            cart_items = list(cart.items.select_related('product').all())
+            for cart_item in cart_items:
+                if not cart_item.product.is_active or cart_item.quantity > cart_item.product.stock:
+                    return Response({
+                        'error': f'Stock insuffisant pour {cart_item.product.name}.'
+                    }, status=status.HTTP_400_BAD_REQUEST)
 
-        # Create order
-        order = Order.objects.create(
-            user=request.user,
-            subtotal=cart.total,
-            shipping_cost=cart.shipping_cost,
-            discount_amount=discount_amount,
-            total=final_total,
-            coupon=coupon,
-            **serializer.validated_data
-        )
-        
-        # Create order items
-        for cart_item in cart.items.all():
-            OrderItem.objects.create(
-                order=order,
-                product=cart_item.product,
-                product_name=cart_item.product.name,
-                product_price=cart_item.product.price,
-                product_weight=cart_item.product.weight,
-                quantity=cart_item.quantity
+            coupon = None
+            discount_amount = 0
+            coupon_code = serializer.validated_data.pop('coupon_code', None)
+
+            if coupon_code:
+                try:
+                    locked_coupon = Coupon.objects.select_for_update().get(code__iexact=coupon_code)
+                    if locked_coupon.is_valid:
+                        coupon = locked_coupon
+                        if coupon.is_percentage:
+                            discount_amount = (cart.total * coupon.discount_value) / 100
+                        else:
+                            discount_amount = coupon.discount_value
+                        discount_amount = min(discount_amount, cart.total)
+
+                        Coupon.objects.filter(pk=coupon.pk).update(used_count=F('used_count') + 1)
+                except Coupon.DoesNotExist:
+                    pass
+
+            final_total = max(0, cart.total - discount_amount) + cart.shipping_cost
+
+            order = Order.objects.create(
+                user=request.user,
+                subtotal=cart.total,
+                shipping_cost=cart.shipping_cost,
+                discount_amount=discount_amount,
+                total=final_total,
+                coupon=coupon,
+                **serializer.validated_data
             )
-            
-            # decrease stock only if stock management is stricly enforced at order creation time
-            # For now, we just snapshot the product info without decreasing stock immediately 
-            # as stock should be decreased on payment success or pending reserved
-            # cart_item.product.stock -= cart_item.quantity 
-            # cart_item.product.save()
-        
-        # Clear cart (will be cleared after successful payment)
-        # cart.clear()
+
+            for cart_item in cart_items:
+                OrderItem.objects.create(
+                    order=order,
+                    product=cart_item.product,
+                    product_name=cart_item.product.name,
+                    product_price=cart_item.product.price,
+                    product_weight=cart_item.product.weight,
+                    quantity=cart_item.quantity
+                )
         
         return Response({
             'message': 'Commande créée avec succès.',
@@ -174,6 +170,7 @@ class ValidateCouponView(APIView):
     Validate a coupon code and return its discount info.
     """
     permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = 'coupon'
 
     def post(self, request):
         code = request.data.get('code', None)

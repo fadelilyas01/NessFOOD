@@ -53,7 +53,7 @@ export default function ProductDetail() {
     // Format data from API to UI
     const images = product.images && product.images.length > 0
         ? product.images.map(img => img.image)
-        : [product.image || 'https://placehold.co/600x600?text=No+Image'];
+        : [product.image || '/favicon.png'];
 
     // Use nutrition_info from snake_case API
     const nutrition = product.nutrition_info || {};
@@ -120,9 +120,14 @@ export default function ProductDetail() {
                         {/* Info */}
                         <div className="product-info">
                             <div className="product-badges-detail">
-                                {product.tags && product.tags.map((tag) => (
-                                    <span key={tag.id} className="badge" style={{ backgroundColor: tag.color || '#var(--color-primary)' }}>{tag.name}</span>
-                                ))}
+                                {product.tags && product.tags.map((tag) => {
+                                    const safeColor = /^#[0-9a-fA-F]{3,8}$/.test(tag.color || '')
+                                        ? tag.color
+                                        : 'var(--color-primary)';
+                                    return (
+                                        <span key={tag.id} className="badge" style={{ backgroundColor: safeColor }}>{tag.name}</span>
+                                    );
+                                })}
                             </div>
 
                             <h1 className="product-title">{product.name}</h1>

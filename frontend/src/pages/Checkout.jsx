@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useCart } from '../context/useCart';
 import { toast } from 'react-hot-toast';
-import axios from 'axios';
+import { apiClient } from '../services/apiClient';
+import { validateStripeCheckoutUrl } from '../services/paymentService';
 import '../styles/Checkout.css';
 
 export default function Checkout() {
@@ -12,6 +13,7 @@ export default function Checkout() {
 
     const [step, setStep] = useState(1);
     const [isProcessing, setIsProcessing] = useState(false);
+    const isSubmittingRef = useRef(false);
     const [formData, setFormData] = useState({
         email: '',
         firstName: '',
@@ -32,8 +34,11 @@ export default function Checkout() {
         }
         discountAmount = Math.min(discountAmount, cartTotal);
     }
+    const FREE_SHIPPING_THRESHOLD = 35;
+    const STANDARD_SHIPPING_COST = 4.99;
+
     const subtotalAfterDiscount = Math.max(0, cartTotal - discountAmount);
-    const shippingCost = subtotalAfterDiscount >= 50 ? 0 : 5.90;
+    const shippingCost = subtotalAfterDiscount >= FREE_SHIPPING_THRESHOLD ? 0 : STANDARD_SHIPPING_COST;
     const taxes = (subtotalAfterDiscount + shippingCost) * 0.14975;
     const totalWithTaxes = subtotalAfterDiscount + shippingCost + taxes;
 
@@ -67,11 +72,13 @@ export default function Checkout() {
                 toast.error('Seuls les paiements par carte sont supportés pour le moment.');
                 return;
             }
+            if (isSubmittingRef.current) {
+                return;
+            }
+            isSubmittingRef.current = true;
             setIsProcessing(true);
             try {
-                const token = localStorage.getItem('token');
-
-                // 1. Create order
+                // 1. Create order via authenticated apiClient with Idempotency-Key
                 const orderData = {
                     shipping_name: `${formData.firstName} ${formData.lastName}`,
                     shipping_email: formData.email,
@@ -83,32 +90,32 @@ export default function Checkout() {
                     coupon_code: appliedCoupon?.code || null,
                 };
 
-                const orderRes = await axios.post('http://localhost:8000/api/orders/create/', orderData, {
-                    headers: { Authorization: `Bearer ${token}` }
+                const orderRes = await apiClient.post('/orders/create/', orderData, {
+                    headers: { 'Idempotency-Key': crypto.randomUUID() },
                 });
 
                 const orderNumber = orderRes.data.order.order_number;
 
                 // 2. Init Stripe Checkout
-                const checkoutRes = await axios.post('http://localhost:8000/api/payments/checkout/',
+                const checkoutRes = await apiClient.post(
+                    '/payments/checkout/',
                     { order_number: orderNumber },
-                    { headers: { Authorization: `Bearer ${token}` } }
+                    { headers: { 'Idempotency-Key': crypto.randomUUID() } }
                 );
 
-                // 3. Redirect to Stripe
-                if (checkoutRes.data.checkout_url) {
-                    window.location.href = checkoutRes.data.checkout_url;
-                } else {
-                    toast.error('Erreur lors de l\'initialisation du paiement');
-                    setIsProcessing(false);
-                }
+                // 3. Validate and redirect to Stripe Checkout
+                const safeCheckoutUrl = validateStripeCheckoutUrl(checkoutRes.data?.checkout_url);
+                window.location.href = safeCheckoutUrl;
             } catch (err) {
-                console.error(err);
                 if (err.response?.status === 401) {
                     toast.error("Veuillez vous connecter pour procéder au paiement.");
                 } else {
-                    toast.error(err.response?.data?.error || 'Une erreur est survenue lors de la validation de la commande.');
+                    toast.error(
+                        err.response?.data?.error ||
+                        'Une erreur est survenue lors de la validation de la commande. Veuillez réessayer.'
+                    );
                 }
+                isSubmittingRef.current = false;
                 setIsProcessing(false);
             }
         }

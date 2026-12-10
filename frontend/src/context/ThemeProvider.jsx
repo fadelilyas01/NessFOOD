@@ -4,7 +4,7 @@ import { ThemeContext } from './ThemeContext';
 export function ThemeProvider({ children }) {
     const [theme, setTheme] = useState(() => {
         const savedTheme = localStorage.getItem('theme');
-        if (savedTheme) return savedTheme;
+        if (savedTheme === 'light' || savedTheme === 'dark') return savedTheme;
         const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
         return prefersDark ? 'dark' : 'light';
     });

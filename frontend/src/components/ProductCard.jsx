@@ -41,7 +41,7 @@ export default function ProductCard({ product }) {
                         </div>
                     ) : (
                         <img
-                            src={product.primary_image || product.image_url || product.image || 'https://placehold.co/400x300?text=Indisponible'}
+                            src={product.primary_image || product.image_url || product.image || '/favicon.png'}
                             alt={product.name}
                             className={`product-image ${imgState === 'loaded' ? 'visible' : 'hidden'}`}
                             onLoad={() => setImgState('loaded')}
@@ -49,11 +49,16 @@ export default function ProductCard({ product }) {
                         />
                     )}
                     <div className="product-tags-container" style={{ position: 'absolute', top: '10px', left: '10px', display: 'flex', flexDirection: 'column', gap: '5px' }}>
-                        {product.tags && product.tags.map(tag => (
-                            <span key={tag.id} className="badge" style={{ backgroundColor: tag.color || '#var(--color-primary)' }}>
-                                {tag.name}
-                            </span>
-                        ))}
+                        {product.tags && product.tags.map(tag => {
+                            const safeColor = /^#[0-9a-fA-F]{3,8}$/.test(tag.color || '')
+                                ? tag.color
+                                : 'var(--color-primary)';
+                            return (
+                                <span key={tag.id} className="badge" style={{ backgroundColor: safeColor }}>
+                                    {tag.name}
+                                </span>
+                            );
+                        })}
                     </div>
                     <motion.div
                         className="product-overlay"

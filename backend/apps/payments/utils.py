@@ -1,6 +1,7 @@
 import io
 import os
 from datetime import datetime
+from xml.sax.saxutils import escape as xml_escape
 from reportlab.lib.pagesizes import A4
 from reportlab.lib import colors
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -41,6 +42,16 @@ def generate_invoice_pdf(order):
     # Header
     elements.append(Paragraph("FACTURE", title_style))
     
+    # Escape all user-supplied text before interpolating into ReportLab XML Paragraph
+    safe_name = xml_escape(str(order.shipping_name or ''))
+    safe_address = xml_escape(str(order.shipping_address or ''))
+    safe_postal = xml_escape(str(order.shipping_postal_code or ''))
+    safe_city = xml_escape(str(order.shipping_city or ''))
+    safe_country = xml_escape(str(order.shipping_country or ''))
+    safe_email = xml_escape(str(order.shipping_email or ''))
+    safe_phone = xml_escape(str(order.shipping_phone or ''))
+    safe_order_number = xml_escape(str(order.order_number or ''))
+
     # Order Details & Company Info Table
     header_data = [
         [
@@ -48,11 +59,23 @@ def generate_invoice_pdf(order):
             Paragraph("<b>Notre Société</b>", bold_style)
         ],
         [
-            Paragraph(f"{order.shipping_name}<br/>{order.shipping_address}<br/>{order.shipping_postal_code} {order.shipping_city}<br/>{order.shipping_country}<br/><br/>Email: {order.shipping_email}<br/>Tél: {order.shipping_phone}", normal_style),
-            Paragraph(f"NESS FOOD<br/>123 Rue de la Gastronomie<br/>75000 Paris<br/>France<br/><br/>Siret: 1234567890<br/>Email: contact@nessfood.com", normal_style)
+            Paragraph(
+                f"{safe_name}<br/>{safe_address}<br/>{safe_postal} {safe_city}<br/>{safe_country}"
+                f"<br/><br/>Email: {safe_email}<br/>Tél: {safe_phone}",
+                normal_style
+            ),
+            Paragraph(
+                "NESS FOOD<br/>123 Rue de la Gastronomie<br/>75000 Paris<br/>France"
+                "<br/><br/>Siret: 1234567890<br/>Email: contact@nessfood.com",
+                normal_style
+            )
         ],
         [
-            Paragraph(f"<br/><b>Facture N°:</b> {order.order_number}<br/><b>Date:</b> {order.created_at.strftime('%d/%m/%Y')}", normal_style),
+            Paragraph(
+                f"<br/><b>Facture N°:</b> {safe_order_number}<br/>"
+                f"<b>Date:</b> {order.created_at.strftime('%d/%m/%Y')}",
+                normal_style
+            ),
             ""
         ]
     ]

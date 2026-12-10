@@ -2,6 +2,7 @@
 Serializers for Payments app.
 """
 
+from decimal import Decimal
 from rest_framework import serializers
 from .models import Payment, WebhookEvent
 
@@ -15,19 +16,17 @@ class CreateCheckoutSerializer(serializers.Serializer):
 
 class PaymentSerializer(serializers.ModelSerializer):
     """
-    Serializer for payment records.
+    Serializer for payment records (user-facing, excludes internal admin links).
     """
     order_number = serializers.CharField(source='order.order_number', read_only=True)
     status_display = serializers.CharField(source='get_status_display', read_only=True)
-    stripe_dashboard_url = serializers.ReadOnlyField()
     
     class Meta:
         model = Payment
         fields = [
             'id', 'order_number', 'amount', 'currency', 'status',
             'status_display', 'payment_method_type', 'card_brand',
-            'last_four', 'refunded_amount', 'completed_at',
-            'stripe_dashboard_url', 'created_at'
+            'last_four', 'refunded_amount', 'completed_at', 'created_at'
         ]
 
 
@@ -38,6 +37,7 @@ class RefundSerializer(serializers.Serializer):
     amount = serializers.DecimalField(
         max_digits=10, 
         decimal_places=2, 
+        min_value=Decimal('0.01'),
         required=False,
         help_text='Montant à rembourser (vide = remboursement total)'
     )

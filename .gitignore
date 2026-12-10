@@ -33,6 +33,9 @@ venv/
 ENV/
 env/
 .env
+.coverage
+htmlcov/
+.pytest_cache/
 
 # Media
 media/

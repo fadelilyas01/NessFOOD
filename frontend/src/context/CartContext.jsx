@@ -48,8 +48,18 @@ export function CartProvider({ children }) {
             if (savedCart) {
                 try {
                     const parsed = JSON.parse(savedCart);
-                    setCartItems(parsed);
-                    calculateTotal(parsed);
+                    const validItems = Array.isArray(parsed)
+                        ? parsed.filter(
+                            (item) =>
+                                item &&
+                                typeof item === 'object' &&
+                                (item.id != null || item.product_id != null) &&
+                                Number.isFinite(Number(item.quantity)) &&
+                                Number(item.quantity) > 0
+                        )
+                        : [];
+                    setCartItems(validItems);
+                    calculateTotal(validItems);
                 } catch {
                     setCartItems([]);
                 }

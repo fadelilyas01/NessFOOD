@@ -21,6 +21,10 @@ export async function addAddress(address) {
 }
 
 export async function redeemLoyaltyPoints() {
-    const response = await apiClient.post('/users/loyalty/redeem/');
+    const response = await apiClient.post(
+        '/users/loyalty/redeem/',
+        {},
+        { headers: { 'Idempotency-Key': crypto.randomUUID() } }
+    );
     return response.data;
 }

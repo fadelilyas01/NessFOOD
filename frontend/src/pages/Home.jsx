@@ -133,11 +133,18 @@ export default function Home() {
         <main className="home">
             {/* Hero Slider Section (Netflix Style) */}
             <section className="hero-slider">
-                {heroProducts.map((product, index) => (
+                {heroProducts.map((product, index) => {
+                    const rawImg = product.image || '';
+                    const isSafeImg =
+                        typeof rawImg === 'string' &&
+                        (/^(https:\/\/|\/(?!\/))/.test(rawImg)) &&
+                        !/['"()\\\r\n]/.test(rawImg);
+                    const safeBgUrl = isSafeImg ? rawImg : '/favicon.png';
+                    return (
                     <div
                         key={product.id}
                         className={`slide ${index === currentSlide ? 'active' : ''}`}
-                        style={{ backgroundImage: `url(${product.image || 'https://images.unsplash.com/photo-1504674900247-0877df9cc836'})` }}
+                        style={{ backgroundImage: `url("${safeBgUrl}")` }}
                     >
                         <div className="container">
                             <motion.div
@@ -166,7 +173,8 @@ export default function Home() {
                             </motion.div>
                         </div>
                     </div>
-                ))}
+                    );
+                })}
 
                 {/* Progress Bar for Countdown */}
                 <div className="progress-bar-container">
@@ -266,7 +274,7 @@ export default function Home() {
                         viewport={{ once: true }}
                     >
                         <h2>{t('home.featured_title')}</h2>
-                        <p>{t('home.featured_subtitle' || 'Découvrez notre sélection de spécialités authentiques')}</p>
+                        <p>{t('home.featured_subtitle', 'Découvrez notre sélection de spécialités authentiques')}</p>
                     </motion.div>
 
                     <div className="products-grid">

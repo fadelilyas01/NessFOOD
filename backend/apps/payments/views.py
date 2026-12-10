@@ -107,18 +107,20 @@ class PaymentStatusView(APIView):
         # Get session status from Stripe if pending
         if order.status == Order.Status.PENDING and order.stripe_checkout_session_id:
             session = StripeService.retrieve_session(order.stripe_checkout_session_id)
-            if session and session.payment_status == 'paid':
-                # Update order if webhook hasn't processed yet
-                order.status = Order.Status.PAID
-                order.paid_at = timezone.now()
-                order.save()
-                
-                # Accredit Loyalty Points
-                if hasattr(order.user, 'loyalty_profile'):
-                    points = int(order.total)
-                    order.user.loyalty_profile.points += points
-                    order.user.loyalty_profile.total_points_earned += points
-                    order.user.loyalty_profile.save()
+            if (
+                session
+                and session.payment_status == 'paid'
+                and session.metadata
+                and session.metadata.get('order_id') == str(order.id)
+            ):
+                updated_order, _ = StripeService.mark_order_paid(
+                    order_id=order.id,
+                    payment_intent_id=getattr(session, 'payment_intent', '') or '',
+                    clear_cart=True,
+                    send_email=True,
+                )
+                if updated_order:
+                    order = updated_order
         
         return Response({
             'order_number': order.order_number,
@@ -132,9 +134,9 @@ class PaymentStatusView(APIView):
 class PaymentSuccessView(APIView):
     """
     Handle successful payment redirect.
-    Called after Stripe redirects back to frontend.
+    Requires authentication, verifies order ownership, and binds Stripe session_id to the order.
     """
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [permissions.IsAuthenticated]
     
     def get(self, request):
         session_id = request.query_params.get('session_id')
@@ -146,25 +148,36 @@ class PaymentSuccessView(APIView):
             }, status=status.HTTP_400_BAD_REQUEST)
         
         try:
-            order = Order.objects.get(order_number=order_number)
+            order = Order.objects.get(
+                order_number=order_number,
+                user=request.user,
+            )
             
-            # Verify session if provided
-            if session_id:
+            # Verify session strictly belongs to this exact order before marking as PAID
+            if session_id and order.stripe_checkout_session_id:
+                if session_id != order.stripe_checkout_session_id:
+                    logger.warning(
+                        f"Session mismatch for order {order.order_number} by user {request.user.id}"
+                    )
+                    return Response({
+                        'error': 'Session de paiement invalide pour cette commande.'
+                    }, status=status.HTTP_400_BAD_REQUEST)
+
                 session = StripeService.retrieve_session(session_id)
-                if session and session.payment_status == 'paid':
-                    if order.status == Order.Status.PENDING:
-                        order.status = Order.Status.PAID
-                        order.paid_at = timezone.now()
-                        if session.payment_intent:
-                            order.stripe_payment_intent_id = session.payment_intent
-                        order.save()
-                        
-                        # Accredit Loyalty Points
-                        if hasattr(order.user, 'loyalty_profile'):
-                            points = int(order.total)
-                            order.user.loyalty_profile.points += points
-                            order.user.loyalty_profile.total_points_earned += points
-                            order.user.loyalty_profile.save()
+                if (
+                    session
+                    and session.payment_status == 'paid'
+                    and session.metadata
+                    and session.metadata.get('order_id') == str(order.id)
+                ):
+                    updated_order, _ = StripeService.mark_order_paid(
+                        order_id=order.id,
+                        payment_intent_id=getattr(session, 'payment_intent', '') or '',
+                        clear_cart=True,
+                        send_email=True,
+                    )
+                    if updated_order:
+                        order = updated_order
             
             return Response({
                 'message': 'Paiement réussi !',
