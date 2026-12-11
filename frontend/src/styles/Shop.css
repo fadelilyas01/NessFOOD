@@ -8,19 +8,19 @@
 
 /* Shop Hero */
 .shop-hero {
-    background: linear-gradient(135deg, var(--color-brown) 0%, #5a3726 100%);
+    background: linear-gradient(135deg, #13251D 0%, #1D3429 100%);
     padding: var(--space-16) 0;
     text-align: center;
 }
 
 .shop-hero h1 {
-    color: var(--color-white);
+    color: #FFFFFF;
     font-size: var(--text-4xl);
     margin-bottom: var(--space-4);
 }
 
 .shop-hero p {
-    color: rgba(255, 255, 255, 0.8);
+    color: rgba(255, 255, 255, 0.88);
     font-size: var(--text-lg);
     margin: 0;
 }
@@ -95,7 +95,7 @@
 /* Products Grid */
 .shop-products-grid {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
     gap: var(--space-6);
 }
 

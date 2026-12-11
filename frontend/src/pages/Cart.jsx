@@ -17,7 +17,13 @@ export default function Cart() {
         return (
             <main className="cart-empty">
                 <div className="container text-center">
-                    <div className="empty-icon">🛒</div>
+                    <div className="empty-icon" aria-hidden="true">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--color-orange)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+                            <line x1="3" y1="6" x2="21" y2="6" />
+                            <path d="M16 10a4 4 0 0 1-8 0" />
+                        </svg>
+                    </div>
                     <h1>{t('cart.empty')}</h1>
                     <p>{t('cart.empty_subtitle', 'Découvrez nos délicieux produits et commencez vos achats !')}</p>
                     <Link to="/boutique" className="btn btn-primary btn-lg">
@@ -228,11 +234,11 @@ export default function Cart() {
                         </Link>
 
                         <div className="payment-methods">
-                            <p>Paiement 100% sécurisé</p>
-                            <div className="payment-icons">
-                                <span>💳</span>
-                                <span>🅿️</span>
-                                <span>🍎</span>
+                            <p>Paiement 100 % sécurisé par Stripe</p>
+                            <div className="payment-icons" style={{ display: 'flex', gap: '8px', justifyContent: 'center', fontSize: '0.75rem', fontWeight: 600 }}>
+                                <span className="badge badge-orange">Visa / Mastercard</span>
+                                <span className="badge badge-green">Apple Pay</span>
+                                <span className="badge badge-green">Google Pay</span>
                             </div>
                         </div>
 

@@ -13,19 +13,108 @@
         "about": "About",
         "contact": "Contact",
         "loyalty": "Loyalty",
+        "orders_history": "My Orders",
         "cart": "Cart",
         "profile": "Profile",
-        "login": "Login",
-        "logout": "Logout"
+        "login": "Sign In",
+        "logout": "Sign Out"
     },
     "home": {
         "hero_title": "Plakalidrom Excellence",
         "hero_subtitle": "Discover the authentic taste of Ivory Coast, delivered to your door.",
         "cta_button": "Discover the Menu",
+        "order_item": "Order now",
+        "see_menu": "View Menu",
         "categories_title": "Shop by Category",
+        "categories_subtitle": "Explore our authentic Ivorian specialties crafted with tradition.",
         "featured_title": "Our Featured Products",
+        "featured_subtitle": "Discover our curated selection of ready-to-enjoy authentic dishes.",
         "about_title": "Our Story",
         "newsletter_title": "Join the Ness Food Family",
-        "newsletter_subtitle": "Sign up for exclusive offers and get 10% off your first order."
+        "newsletter_subtitle": "Sign up for exclusive offers and 10% off your first order.",
+        "benefits": {
+            "ready_title": "Ready in 3 minutes",
+            "ready_desc": "Heat and enjoy an authentic meal without spending hours in the kitchen.",
+            "natural_title": "100% Natural",
+            "natural_desc": "Carefully selected ingredients with no preservatives or artificial flavors.",
+            "authentic_title": "Taste of Abidjan",
+            "authentic_desc": "Family recipes faithful to traditional Ivorian culinary craftsmanship.",
+            "love_title": "Crafted with passion",
+            "love_desc": "Prepared in small batches to preserve every note of freshness."
+        },
+        "about": {
+            "heritage_badge": "Ivorian Craftsmanship",
+            "subtitle": "Our Story",
+            "heading": "Authentic plakali, ready to enjoy",
+            "text1": "Born from a desire to share the richness of Ivorian gastronomy, Ness Food brings traditional plakali to your everyday table.",
+            "text2": "Every portion is crafted from carefully selected cassava and slow-simmered sauces, just like home.",
+            "feature1": "100% natural, traceable ingredients",
+            "feature2": "Zero preservatives or additives",
+            "feature3": "Fresh, carefully packed delivery across Canada",
+            "cta": "Discover our story"
+        },
+        "how_it_works": {
+            "title": "How it works",
+            "subtitle": "From our kitchen to your table in three simple steps.",
+            "step1_title": "Choose your dishes",
+            "step1_desc": "Browse our menu and pick your favorite specialties and sides.",
+            "step2_title": "Careful preparation",
+            "step2_desc": "Your order is prepared and sealed with care to lock in freshness.",
+            "step3_title": "Heat & enjoy",
+            "step3_desc": "Receive your parcel at home, warm it up in minutes, and savor."
+        },
+        "testimonials": {
+            "title": "What our customers say",
+            "subtitle": "Hundreds of food lovers won over by Ness Food authenticity."
+        },
+        "cta": {
+            "title": "Ready to taste authentic plakali?",
+            "subtitle": "Order today and enjoy free shipping on orders over $35 CAD.",
+            "button": "Explore the shop"
+        }
+    },
+    "shop": {
+        "title": "Our Shop",
+        "subtitle": "Discover all our authentic Ivorian specialties, ready to enjoy.",
+        "filter_all": "All",
+        "dietary_all": "All diets",
+        "dietary_végétarien": "Vegetarian",
+        "dietary_épicé": "Spicy",
+        "dietary_halal": "Halal",
+        "sort_label": "Sort by:",
+        "sort_featured": "Featured",
+        "sort_price_asc": "Price: Low to High",
+        "sort_price_desc": "Price: High to Low",
+        "sort_name": "Name (A-Z)",
+        "no_products": "No products match your selection.",
+        "info": {
+            "shipping_title": "Fast delivery",
+            "shipping_desc": "Free shipping over $35 CAD across Quebec and Canada.",
+            "quality_title": "Artisanal quality",
+            "quality_desc": "100% natural recipes with zero added preservatives.",
+            "payment_title": "Secure checkout",
+            "payment_desc": "Encrypted payments via Stripe (Visa, Mastercard, Apple Pay).",
+            "service_title": "Dedicated support",
+            "service_desc": "Our team is here to help with any questions."
+        }
+    },
+    "cart": {
+        "title": "Your Cart",
+        "empty": "Your cart is empty",
+        "empty_subtitle": "Explore our authentic Ivorian specialties and start shopping.",
+        "continue_shopping": "Continue shopping",
+        "clear_cart": "Clear cart",
+        "summary": "Order Summary",
+        "subtotal": "Subtotal",
+        "coupon_placeholder": "Promo code",
+        "coupon_apply": "Apply",
+        "discount": "Discount",
+        "shipping": "Shipping",
+        "shipping_free": "Free",
+        "shipping_progress": "Only {{amount}} $CAD away from free shipping!",
+        "shipping_unlocked": "Free shipping unlocked!",
+        "tax_tps": "GST (5%)",
+        "tax_tvq": "QST (9.975%)",
+        "total": "Estimated Total"
     }
 }

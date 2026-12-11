@@ -36,8 +36,14 @@ export default function Home() {
     const { data: categoriesData } = useCategoriesQuery();
 
     const isLoading = isFeaturedLoading || isHeroLoading;
-    const featuredProducts = useMemo(() => featuredData?.results || [], [featuredData]);
-    const categories = useMemo(() => categoriesData || [], [categoriesData]);
+    const featuredProducts = useMemo(
+        () => (Array.isArray(featuredData) ? featuredData : featuredData?.results || []),
+        [featuredData]
+    );
+    const categories = useMemo(
+        () => (Array.isArray(categoriesData) ? categoriesData : categoriesData?.results || []),
+        [categoriesData]
+    );
 
     // Select specific products for the hero slider
     // If not found, fallback to first 3 featured products
@@ -134,10 +140,13 @@ export default function Home() {
             {/* Hero Slider Section (Netflix Style) */}
             <section className="hero-slider">
                 {heroProducts.map((product, index) => {
-                    const rawImg = product.image || '';
+                    const rawImg = product.primary_image || product.image || '';
+                    const allowedProtocol = import.meta.env.DEV
+                        ? /^(https?:\/\/|\/(?!\/))/
+                        : /^(https:\/\/|\/(?!\/))/;
                     const isSafeImg =
                         typeof rawImg === 'string' &&
-                        (/^(https:\/\/|\/(?!\/))/.test(rawImg)) &&
+                        allowedProtocol.test(rawImg) &&
                         !/['"()\\\r\n]/.test(rawImg);
                     const safeBgUrl = isSafeImg ? rawImg : '/favicon.png';
                     return (
@@ -163,8 +172,13 @@ export default function Home() {
                                     {product.description?.substring(0, 150)}...
                                 </motion.p>
                                 <motion.div className="slide-buttons" variants={fadeInUp}>
-                                    <Link to={`/produit/${product.id}`} className="btn btn-primary btn-lg">
-                                        🛒 {t('home.order_item')} • {product.price} $CAD
+                                    <Link to={`/produit/${product.id}`} className="btn btn-primary btn-lg tabular-nums">
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+                                            <line x1="3" y1="6" x2="21" y2="6" />
+                                            <path d="M16 10a4 4 0 0 1-8 0" />
+                                        </svg>
+                                        {t('home.order_item')} • {product.price} $CAD
                                     </Link>
                                     <Link to="/boutique" className="btn btn-secondary btn-lg">
                                         {t('home.see_menu')}
@@ -206,22 +220,42 @@ export default function Home() {
                         variants={staggerContainer}
                     >
                         <BenefitCard
-                            icon="⚡"
+                            icon={
+                                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                    <circle cx="12" cy="12" r="10" />
+                                    <polyline points="12 6 12 12 16 14" />
+                                </svg>
+                            }
                             title={t('home.benefits.ready_title')}
                             desc={t('home.benefits.ready_desc')}
                         />
                         <BenefitCard
-                            icon="🌿"
+                            icon={
+                                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                    <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+                                    <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
+                                </svg>
+                            }
                             title={t('home.benefits.natural_title')}
                             desc={t('home.benefits.natural_desc')}
                         />
                         <BenefitCard
-                            icon="🇨🇮"
+                            icon={
+                                <svg width="32" height="22" viewBox="0 0 36 24" aria-label="Drapeau de la Côte d'Ivoire" style={{ borderRadius: '3px', boxShadow: '0 1px 4px rgba(0,0,0,0.18)' }}>
+                                    <rect x="0" y="0" width="12" height="24" fill="#F77F00" />
+                                    <rect x="12" y="0" width="12" height="24" fill="#FFFFFF" />
+                                    <rect x="24" y="0" width="12" height="24" fill="#009E60" />
+                                </svg>
+                            }
                             title={t('home.benefits.authentic_title')}
                             desc={t('home.benefits.authentic_desc')}
                         />
                         <BenefitCard
-                            icon="❤️"
+                            icon={
+                                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                                </svg>
+                            }
                             title={t('home.benefits.love_title')}
                             desc={t('home.benefits.love_desc')}
                         />
@@ -302,7 +336,12 @@ export default function Home() {
                             viewport={{ once: true }}
                         >
                             <img src="https://images.unsplash.com/photo-1547592180-85f173990554?q=80&w=1200" alt="Notre cuisine" />
-                            <div className="experience-badge">
+                            <div className="experience-badge" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                                <svg width="21" height="14" viewBox="0 0 36 24" aria-hidden="true" style={{ borderRadius: '2px', flexShrink: 0 }}>
+                                    <rect x="0" y="0" width="12" height="24" fill="#F77F00" />
+                                    <rect x="12" y="0" width="12" height="24" fill="#FFFFFF" />
+                                    <rect x="24" y="0" width="12" height="24" fill="#009E60" />
+                                </svg>
                                 <span>{t('home.about.heritage_badge')}</span>
                             </div>
                         </motion.div>

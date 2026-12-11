@@ -27,7 +27,7 @@ class CartAdmin(admin.ModelAdmin):
     get_total_items.short_description = "Nb Articles"
 
     def get_total(self, obj):
-        return f"{obj.total} €"
+        return f"{obj.total:.2f} $CAD"
     get_total.short_description = "Total"
 
 

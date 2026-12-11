@@ -3,6 +3,7 @@ Admin configuration for Payments app.
 """
 
 from django.contrib import admin
+from django.urls import reverse
 from django.utils.html import format_html
 from .models import Payment, WebhookEvent
 
@@ -55,11 +56,8 @@ class PaymentAdmin(admin.ModelAdmin):
     
     def order_link(self, obj):
         if obj.order:
-            return format_html(
-                '<a href="/admin/orders/order/{}/change/">{}</a>',
-                obj.order.id,
-                obj.order.order_number
-            )
+            url = reverse('admin:orders_order_change', args=[obj.order.id])
+            return format_html('<a href="{}">{}</a>', url, obj.order.order_number)
         return '-'
     order_link.short_description = 'Commande'
     
@@ -93,8 +91,8 @@ class PaymentAdmin(admin.ModelAdmin):
     def stripe_dashboard_link(self, obj):
         if obj.stripe_payment_intent_id:
             return format_html(
-                '<a href="{}" target="_blank" style="color: #635BFF;">'
-                '🔗 Voir sur Stripe Dashboard</a>',
+                '<a href="{}" target="_blank" rel="noopener noreferrer" style="color: #635BFF;">'
+                'Voir sur Stripe Dashboard</a>',
                 obj.stripe_dashboard_url
             )
         return '-'

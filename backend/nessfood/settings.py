@@ -38,6 +38,19 @@ ALLOWED_HOSTS = [
     if host.strip()
 ]
 
+# Real Django Admin URL (kept off /admin/ so /admin/ serves the honeypot)
+_raw_admin_path = os.getenv('ADMIN_URL_PATH', 'gestion-nessfood').strip('/')
+if not _raw_admin_path or _raw_admin_path.lower() == 'admin':
+    _raw_admin_path = 'gestion-nessfood'
+ADMIN_URL_PATH = f'{_raw_admin_path}/'
+
+# Explicitly trusted reverse proxy IPs/CIDRs (empty = strictly trust REMOTE_ADDR only)
+TRUSTED_PROXIES = [
+    proxy.strip()
+    for proxy in os.getenv('TRUSTED_PROXIES', '').split(',')
+    if proxy.strip()
+]
+
 # Application definition
 INSTALLED_APPS = [
     'jazzmin',
@@ -248,6 +261,8 @@ CURRENCY_SYMBOL = '$CAD'
 
 # Email Configuration
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+MANAGER_EMAIL = os.getenv('MANAGER_EMAIL', '')
+GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', '')
 EMAIL_HOST = os.getenv('EMAIL_HOST', 'smtp.gmail.com')
 EMAIL_PORT = int(os.getenv('EMAIL_PORT', '587'))
 EMAIL_USE_TLS = os.getenv('EMAIL_USE_TLS', 'True').lower() == 'true'
@@ -297,34 +312,45 @@ LOGGING = {
     },
 }
 
-# Jazzmin Admin Configuration
+# Jazzmin Admin Configuration (Orange • Blanc • Vert Identity)
 JAZZMIN_SETTINGS = {
     "site_title": "Ness Food Admin",
     "site_header": "Ness Food",
-    "site_brand": "Ness Food",
+    "site_brand": "Ness Food · CI",
     "site_logo_classes": "img-circle",
-    "welcome_sign": "Bienvenue sur l'administration Ness Food",
-    "copyright": "Ness Food Ltd",
-    "search_model": ["users.User", "products.Product"],
+    "welcome_sign": "Administration & Gestion Ness Food",
+    "copyright": "Ness Food",
+    "search_model": ["users.User", "products.Product", "orders.Order"],
     "user_avatar": None,
     "topmenu_links": [
-        {"name": "Accueil", "url": "admin:index", "permissions": ["auth.view_user"]},
-        {"model": "users.User"},
+        {"name": "Accueil Admin", "url": "admin:index", "permissions": ["auth.view_user"]},
+        {"name": "Voir la Boutique", "url": FRONTEND_URL, "new_window": True},
+        {"name": "Dashboard Analytics", "url": f"{FRONTEND_URL}/admin/dashboard", "new_window": True},
     ],
     "show_sidebar": True,
     "navigation_expanded": True,
     "hide_apps": [],
     "hide_models": [],
-    "order_with_respect_to": ["products", "orders", "users", "auth"],
+    "order_with_respect_to": ["orders", "products", "payments", "users", "core", "newsletter", "cart", "auth"],
     "icons": {
         "auth": "fas fa-users-cog",
+        "core.HoneypotEvent": "fas fa-shield-alt",
+        "core.ManagerProposal": "fas fa-robot",
         "users.User": "fas fa-user",
-        "users.Group": "fas fa-users",
+        "users.LoyaltyProfile": "fas fa-award",
+        "users.ShippingAddress": "fas fa-map-marker-alt",
         "products.Product": "fas fa-utensils",
         "products.Category": "fas fa-tags",
+        "products.Tag": "fas fa-bookmark",
+        "products.Review": "fas fa-star",
+        "products.ProductImage": "fas fa-image",
         "orders.Order": "fas fa-shopping-bag",
         "orders.OrderItem": "fas fa-list",
+        "orders.Coupon": "fas fa-ticket-alt",
         "payments.Payment": "fas fa-credit-card",
+        "payments.WebhookEvent": "fas fa-bolt",
+        "newsletter.Subscriber": "fas fa-envelope-open-text",
+        "cart.Cart": "fas fa-shopping-cart",
     },
     "default_icon_children": "fas fa-circle",
     "related_modal_active": False,
@@ -336,24 +362,24 @@ JAZZMIN_UI_TWEAKS = {
     "footer_small_text": False,
     "body_small_text": False,
     "brand_small_text": False,
-    "brand_colour": "navbar-warning",
+    "brand_colour": "navbar-success",
     "accent": "accent-warning",
     "navbar": "navbar-white navbar-light",
     "no_navbar_border": False,
-    "navbar_fixed": False,
+    "navbar_fixed": True,
     "layout_boxed": False,
     "footer_fixed": False,
     "sidebar_fixed": True,
-    "sidebar": "sidebar-light-warning",
+    "sidebar": "sidebar-light-success",
     "sidebar_nav_small_text": False,
-    "theme": "cerulean",
+    "theme": "flatly",
     "button_classes": {
-        "primary": "btn-outline-warning",
+        "primary": "btn-warning",
         "secondary": "btn-outline-secondary",
         "info": "btn-outline-info",
-        "warning": "btn-outline-warning",
+        "warning": "btn-warning",
         "danger": "btn-outline-danger",
-        "success": "btn-outline-success"
+        "success": "btn-success"
     }
 }
 

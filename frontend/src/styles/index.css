@@ -16,25 +16,31 @@
 }
 
 :root {
+  /* Côte d'Ivoire Tricolor Brand Palette (Orange • Blanc • Vert) */
+  --ci-orange: #F77F00;
+  --ci-white: #FFFFFF;
+  --ci-green: #009E60;
+  --ci-tricolor: linear-gradient(90deg, #F77F00 0% 33.33%, #FFFFFF 33.33% 66.66%, #009E60 66.66% 100%);
+
   /* Brand Colors */
-  --color-orange: #D9772A;
-  --color-orange-hover: #c46a24;
-  --color-orange-light: rgba(217, 119, 42, 0.1);
+  --color-orange: #E87400;
+  --color-orange-hover: #CC6500;
+  --color-orange-light: rgba(247, 127, 0, 0.12);
 
-  --color-green: #5A7F3B;
-  --color-green-hover: #4d6d32;
-  --color-green-light: rgba(90, 127, 59, 0.1);
+  --color-green: #008A53;
+  --color-green-hover: #007043;
+  --color-green-light: rgba(0, 158, 96, 0.12);
 
-  --color-brown: #7A4A2E;
-  --color-brown-light: rgba(122, 74, 46, 0.1);
+  --color-brown: #1F2A24;
+  --color-brown-light: rgba(31, 42, 36, 0.08);
 
-  --color-beige: #F4F1EC;
-  --color-beige-dark: #E8E4DD;
+  --color-beige: #FAFAFA;
+  --color-beige-dark: #E5E7EB;
 
   --color-white: #FFFFFF;
-  --color-black: #1A1A1A;
-  --color-gray: #6B6B6B;
-  --color-gray-light: #A0A0A0;
+  --color-black: #161817;
+  --color-gray: #59605C;
+  --color-gray-light: #9AA19D;
 
   /* Typography */
   --font-heading: 'Poppins', sans-serif;
@@ -95,23 +101,24 @@
   --container-padding: 1.5rem;
 }
 
-/* Dark Mode Variables (WCAG AA compliant contrast) */
+/* Dark Mode Variables (WCAG AA compliant contrast - Orange / Blanc / Vert) */
 [data-theme='dark'] {
-  --color-beige: #121212;
-  --color-beige-dark: #1E1E1E;
+  --color-beige: #121413;
+  --color-beige-dark: #323835;
 
-  --color-white: #1E1E1E;
-  --color-black: #EFEFEF;
-  --color-brown: #E3B48F;
-  --color-orange: #EB8E42;
-  --color-orange-hover: #F2A35E;
-  --color-green: #7EB352;
-  --color-gray: #B8B8B8;
-  --color-gray-light: #505050;
+  --color-white: #1B1F1D;
+  --color-black: #F3F5F4;
+  --color-brown: #F3F5F4;
+  --color-orange: #FF9424;
+  --color-orange-hover: #FFA647;
+  --color-green: #12B875;
+  --color-green-hover: #1CD188;
+  --color-gray: #B8C0BC;
+  --color-gray-light: #727A76;
 
-  --color-orange-light: rgba(217, 119, 42, 0.2);
-  --color-green-light: rgba(90, 127, 59, 0.2);
-  --color-brown-light: rgba(122, 74, 46, 0.3);
+  --color-orange-light: rgba(247, 127, 0, 0.22);
+  --color-green-light: rgba(0, 158, 96, 0.22);
+  --color-brown-light: rgba(255, 255, 255, 0.1);
 
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
   --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.6);
@@ -275,38 +282,38 @@ select {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, var(--color-orange), var(--color-orange-hover));
+  background: linear-gradient(135deg, var(--ci-orange), var(--color-orange-hover));
   color: #FFFFFF;
-  box-shadow: 0 4px 15px rgba(217, 119, 42, 0.3);
+  box-shadow: 0 4px 14px rgba(247, 127, 0, 0.3);
 }
 
 .btn-primary:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(217, 119, 42, 0.4);
+  box-shadow: 0 6px 20px rgba(247, 127, 0, 0.42);
   color: #FFFFFF;
 }
 
 .btn-secondary {
   background: var(--color-white);
-  color: var(--color-brown);
-  border: 2px solid var(--color-brown);
+  color: var(--color-green);
+  border: 2px solid var(--color-green);
 }
 
-.btn-secondary:hover {
-  background: var(--color-brown);
-  color: var(--color-white);
+.btn-secondary:hover:not(:disabled) {
+  background: var(--color-green);
+  color: #FFFFFF;
 }
 
 .btn-green {
-  background: linear-gradient(135deg, var(--color-green), var(--color-green-hover));
-  color: var(--color-white);
-  box-shadow: 0 4px 15px rgba(90, 127, 59, 0.3);
+  background: linear-gradient(135deg, var(--ci-green), var(--color-green-hover));
+  color: #FFFFFF;
+  box-shadow: 0 4px 14px rgba(0, 158, 96, 0.3);
 }
 
-.btn-green:hover {
+.btn-green:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(90, 127, 59, 0.4);
-  color: var(--color-white);
+  box-shadow: 0 6px 20px rgba(0, 158, 96, 0.42);
+  color: #FFFFFF;
 }
 
 .btn-lg {
@@ -376,7 +383,22 @@ select {
   border-radius: var(--radius-lg);
   background: var(--color-white);
   color: var(--color-black);
-  transition: border-color var(--transition-fast);
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.form-input::placeholder {
+  color: var(--color-gray-light);
+}
+
+[data-theme='dark'] .form-input {
+  background: #2A2A2A;
+  border-color: #4A4A4A;
+  color: #F5F5F5;
+  color-scheme: dark;
+}
+
+[data-theme='dark'] .form-input::placeholder {
+  color: #9A9A9A;
 }
 
 .form-input:focus {

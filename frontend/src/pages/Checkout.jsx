@@ -266,8 +266,11 @@ export default function Checkout() {
                                             checked={formData.paymentMethod === 'card'}
                                             onChange={handleInputChange}
                                         />
-                                        <span className="payment-icon">💳</span>
-                                        <span>Carte bancaire</span>
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                            <rect x="1" y="4" width="22" height="16" rx="2" ry="2" />
+                                            <line x1="1" y1="10" x2="23" y2="10" />
+                                        </svg>
+                                        <span>Carte bancaire (Stripe)</span>
                                     </label>
                                     <label className={`payment-option ${formData.paymentMethod === 'paypal' ? 'selected' : ''}`}>
                                         <input
@@ -277,7 +280,10 @@ export default function Checkout() {
                                             checked={formData.paymentMethod === 'paypal'}
                                             onChange={handleInputChange}
                                         />
-                                        <span className="payment-icon">🅿️</span>
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                            <circle cx="12" cy="12" r="10" />
+                                            <path d="M9 12h4a2 2 0 1 0 0-4H9v8" />
+                                        </svg>
                                         <span>PayPal</span>
                                     </label>
                                 </div>
@@ -285,7 +291,7 @@ export default function Checkout() {
                                 {formData.paymentMethod === 'card' && (
                                     <div className="card-form-notification" style={{ marginTop: '1rem', padding: '1rem', backgroundColor: 'var(--color-gray-light)', borderRadius: 'var(--radius-sm)' }}>
                                         <p style={{ margin: 0, color: 'var(--color-gray-dark)' }}>
-                                            ℹ️ Vous allez être redirigé vers <strong>Stripe</strong> pour un paiement sécurisé. (Les paiements via Apple Pay et Google Pay sont également supportés).
+                                            Vous allez être redirigé vers <strong>Stripe</strong> pour un paiement sécurisé (Visa, Mastercard, Apple Pay et Google Pay).
                                         </p>
                                     </div>
                                 )}
@@ -349,8 +355,12 @@ export default function Checkout() {
                             </div>
                         </div>
 
-                        <div className="secure-badge">
-                            🔒 Paiement 100% sécurisé
+                        <div className="secure-badge" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                            </svg>
+                            <span>Paiement 100 % sécurisé</span>
                         </div>
                     </div>
                 </div>

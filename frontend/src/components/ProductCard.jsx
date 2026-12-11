@@ -9,31 +9,49 @@ import '../styles/ProductCard.css';
 export default function ProductCard({ product }) {
     const { addToCart } = useCart();
     const { toggleWishlist, isInWishlist } = useWishlist();
-    const [imgState, setImgState] = useState('loading'); // 'loading', 'loaded', 'error'
+    const [imgState, setImgState] = useState('loading');
+    const [adding, setAdding] = useState(false);
+    const [justAdded, setJustAdded] = useState(false);
+
+    const wishlisted = isInWishlist(product.id);
+    const ratingValue = Math.round(product.average_rating || 5);
+    const priceNumber = Number(product.price || 0);
+    const originalPriceNumber = product.original_price ? Number(product.original_price) : null;
 
     const handleAddToCart = async (e) => {
         e.preventDefault();
+        e.stopPropagation();
+        if (adding) return;
+        setAdding(true);
         const result = await addToCart(product, 1);
+        setAdding(false);
         if (result.success) {
+            setJustAdded(true);
             toast.success(`${product.name} ajouté au panier !`);
+            setTimeout(() => setJustAdded(false), 1600);
         } else {
-            toast.error('Erreur lors de l\'ajout au panier');
+            toast.error('Impossible d\'ajouter ce produit au panier.');
         }
     };
 
+    const handleToggleWishlist = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        toggleWishlist(product);
+    };
+
     return (
-        <motion.div
+        <motion.article
             className="product-card"
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5 }}
-            whileHover={{ y: -8 }}
+            viewport={{ once: true, margin: '-40px' }}
+            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
         >
             <Link to={`/produit/${product.id}`} className="product-link">
                 <div className="product-image-container">
                     {imgState === 'loading' && (
-                        <div className="product-image-skeleton shimmer"></div>
+                        <div className="product-image-skeleton shimmer" aria-hidden="true"></div>
                     )}
                     {imgState === 'error' ? (
                         <div className="product-image-fallback">
@@ -46,64 +64,119 @@ export default function ProductCard({ product }) {
                             className={`product-image ${imgState === 'loaded' ? 'visible' : 'hidden'}`}
                             onLoad={() => setImgState('loaded')}
                             onError={() => setImgState('error')}
+                            loading="lazy"
                         />
                     )}
-                    <div className="product-tags-container" style={{ position: 'absolute', top: '10px', left: '10px', display: 'flex', flexDirection: 'column', gap: '5px' }}>
-                        {product.tags && product.tags.map(tag => {
+
+                    {/* Top-left badges */}
+                    <div className="product-tags-container">
+                        {product.discount_percentage > 0 && (
+                            <span className="product-pill product-pill-discount">
+                                -{product.discount_percentage}%
+                            </span>
+                        )}
+                        {product.tags && product.tags.slice(0, 2).map((tag) => {
                             const safeColor = /^#[0-9a-fA-F]{3,8}$/.test(tag.color || '')
                                 ? tag.color
-                                : 'var(--color-primary)';
+                                : 'var(--color-green)';
                             return (
-                                <span key={tag.id} className="badge" style={{ backgroundColor: safeColor }}>
+                                <span
+                                    key={tag.id}
+                                    className="product-pill"
+                                    style={{ backgroundColor: safeColor }}
+                                >
                                     {tag.name}
                                 </span>
                             );
                         })}
                     </div>
-                    <motion.div
-                        className="product-overlay"
-                        initial={{ opacity: 0 }}
-                        whileHover={{ opacity: 1 }}
+
+                    {/* Floating Wishlist ("J'adore") button */}
+                    <button
+                        type="button"
+                        className={`wishlist-fab ${wishlisted ? 'active' : ''}`}
+                        onClick={handleToggleWishlist}
+                        aria-label={wishlisted ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+                        aria-pressed={wishlisted}
+                        title={wishlisted ? 'Retirer des favoris' : 'J\'adore'}
                     >
-                        <button
-                            className="quick-add-btn"
-                            onClick={handleAddToCart}
+                        <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="18"
+                            height="18"
+                            viewBox="0 0 24 24"
+                            fill={wishlisted ? 'currentColor' : 'none'}
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
                         >
-                            Ajouter au panier
-                        </button>
-                        <button
-                            className={`wishlist-add-btn ${isInWishlist(product.id) ? 'active' : ''}`}
-                            onClick={(e) => {
-                                e.preventDefault();
-                                toggleWishlist(product);
-                            }}
-                            title="Ajouter aux favoris"
-                        >
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill={isInWishlist(product.id) ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
-                            </svg>
-                        </button>
-                    </motion.div>
+                            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                        </svg>
+                    </button>
                 </div>
 
                 <div className="product-info">
-                    <div className="product-header">
-                        <h3 className="product-title">{product.name}</h3>
-                        <span className="product-price">{product.price} $CAD</span>
+                    <div className="product-meta-row">
+                        <span className="product-category-label">
+                            {product.category_name || 'Spécialité'}
+                            {product.weight ? ` · ${product.weight}` : ''}
+                        </span>
+                        <div className="rating" aria-label={`Note ${ratingValue} sur 5`}>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="var(--ci-orange)" stroke="var(--ci-orange)" strokeWidth="1.5" aria-hidden="true">
+                                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                            </svg>
+                            <span className="rating-count tabular-nums">
+                                {product.average_rating ? product.average_rating : 'Nouveau'}
+                            </span>
+                        </div>
                     </div>
 
+                    <h3 className="product-title">{product.name}</h3>
+
                     <p className="product-description">
-                        {(product.short_description || product.description || '').substring(0, 60)}...
+                        {product.short_description || product.description || 'Préparé avec des ingrédients 100 % naturels.'}
                     </p>
 
                     <div className="product-footer">
-                        <div className="rating">
-                            {'⭐'.repeat(Math.round(product.average_rating || 5))}
-                            <span className="rating-count">({product.average_rating ? `${product.average_rating}/5` : 'Nouveau'})</span>
+                        <div className="product-price-group tabular-nums">
+                            <span className="product-price">{priceNumber.toFixed(2)} $CAD</span>
+                            {originalPriceNumber && originalPriceNumber > priceNumber && (
+                                <span className="product-original-price">
+                                    {originalPriceNumber.toFixed(2)} $
+                                </span>
+                            )}
                         </div>
+
+                        <button
+                            type="button"
+                            className={`card-add-btn ${justAdded ? 'added' : ''}`}
+                            onClick={handleAddToCart}
+                            disabled={adding || product.in_stock === false}
+                        >
+                            {product.in_stock === false ? (
+                                'Rupture'
+                            ) : justAdded ? (
+                                <>
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                        <polyline points="20 6 9 17 4 12" />
+                                    </svg>
+                                    Ajouté
+                                </>
+                            ) : (
+                                <>
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                        <line x1="12" y1="5" x2="12" y2="19" />
+                                        <line x1="5" y1="12" x2="19" y2="12" />
+                                    </svg>
+                                    {adding ? '...' : 'Ajouter'}
+                                </>
+                            )}
+                        </button>
                     </div>
                 </div>
             </Link>
-        </motion.div>
+        </motion.article>
     );
 }

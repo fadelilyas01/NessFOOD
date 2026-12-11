@@ -1,8 +1,19 @@
 .footer {
-    background: var(--color-brown);
-    color: var(--color-beige);
+    position: relative;
+    background: #161C19;
+    color: #F3F5F4;
     padding: var(--space-16) 0 var(--space-8);
     margin-top: auto;
+}
+
+.footer::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: var(--ci-tricolor);
 }
 
 .footer-grid {

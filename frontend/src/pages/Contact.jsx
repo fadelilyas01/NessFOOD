@@ -8,7 +8,8 @@ export default function Contact() {
         name: '',
         email: '',
         subject: '',
-        message: ''
+        message: '',
+        website: ''
     });
     const [submitted, setSubmitted] = useState(false);
     const [loading, setLoading] = useState(false);
@@ -72,6 +73,19 @@ export default function Contact() {
                                 <>
                                     <h2>Envoyez-nous un message</h2>
                                     <form onSubmit={handleSubmit} className="contact-form">
+                                        {/* Invisible anti-bot honeypot field */}
+                                        <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px', opacity: 0, pointerEvents: 'none' }}>
+                                            <label htmlFor="website">Site web</label>
+                                            <input
+                                                type="text"
+                                                id="website"
+                                                name="website"
+                                                tabIndex={-1}
+                                                autoComplete="off"
+                                                value={formData.website}
+                                                onChange={handleChange}
+                                            />
+                                        </div>
                                         <div className="form-row">
                                             <div className="form-group">
                                                 <label className="form-label" htmlFor="name">Nom complet *</label>

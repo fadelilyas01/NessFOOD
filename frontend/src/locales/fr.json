@@ -13,6 +13,7 @@
         "about": "À Propos",
         "contact": "Contact",
         "loyalty": "Fidélité",
+        "orders_history": "Mes commandes",
         "cart": "Panier",
         "profile": "Profil",
         "login": "Connexion",
@@ -22,10 +23,98 @@
         "hero_title": "L'Excellence du Plakalidrom",
         "hero_subtitle": "Découvrez le goût authentique de la Côte d'Ivoire, livré chez vous.",
         "cta_button": "Découvrir le Menu",
+        "order_item": "Commander",
+        "see_menu": "Voir la carte",
         "categories_title": "Parcourir par Catégorie",
+        "categories_subtitle": "Explorez nos spécialités ivoiriennes préparées selon la tradition.",
         "featured_title": "Nos Produits Phares",
+        "featured_subtitle": "Découvrez notre sélection de plats authentiques prêts à savourer.",
         "about_title": "Notre Histoire",
         "newsletter_title": "Rejoignez la famille Ness Food",
-        "newsletter_subtitle": "Inscrivez-vous pour recevoir nos offres exclusives et 10% de réduction."
+        "newsletter_subtitle": "Inscrivez-vous pour recevoir nos offres exclusives et 10 % de réduction.",
+        "benefits": {
+            "ready_title": "Prêt en 3 minutes",
+            "ready_desc": "Réchauffez et dégustez un plat authentique sans passer des heures en cuisine.",
+            "natural_title": "100 % Naturel",
+            "natural_desc": "Des ingrédients sélectionnés avec soin, sans conservateurs ni arômes artificiels.",
+            "authentic_title": "Saveur d'Abidjan",
+            "authentic_desc": "Des recettes familiales fidèles au savoir-faire culinaire ivoirien.",
+            "love_title": "Fait avec passion",
+            "love_desc": "Préparé en petites quantités pour préserver toute la fraîcheur des arômes."
+        },
+        "about": {
+            "heritage_badge": "Savoir-faire ivoirien",
+            "subtitle": "Notre histoire",
+            "heading": "L'authenticité du plakali, prête à savourer",
+            "text1": "Né de l'envie de partager la richesse de la gastronomie ivoirienne, Ness Food sublime le plakali traditionnel pour le rendre accessible au quotidien.",
+            "text2": "Chaque portion est préparée avec du manioc soigneusement sélectionné et des sauces mijotées lentement, comme à la maison.",
+            "feature1": "Ingrédients 100 % naturels et traçables",
+            "feature2": "Sans conservateurs ni additifs",
+            "feature3": "Livraison fraîche et soignée au Canada",
+            "cta": "Découvrir notre histoire"
+        },
+        "how_it_works": {
+            "title": "Comment ça marche ?",
+            "subtitle": "De notre cuisine à votre table en trois étapes simples.",
+            "step1_title": "Choisissez vos plats",
+            "step1_desc": "Parcourez notre carte et sélectionnez vos spécialités et accompagnements préférés.",
+            "step2_title": "Préparation soignée",
+            "step2_desc": "Votre commande est préparée et conditionnée avec soin pour préserver toute sa fraîcheur.",
+            "step3_title": "Réchauffez & dégustez",
+            "step3_desc": "Recevez votre colis chez vous, réchauffez en quelques minutes et savourez."
+        },
+        "testimonials": {
+            "title": "Ce que disent nos clients",
+            "subtitle": "Des centaines de gourmands conquis par l'authenticité Ness Food."
+        },
+        "cta": {
+            "title": "Prêt à savourer le vrai goût du plakali ?",
+            "subtitle": "Commandez dès maintenant et profitez de la livraison gratuite dès 35 $CAD.",
+            "button": "Explorer la boutique"
+        }
+    },
+    "shop": {
+        "title": "Notre Boutique",
+        "subtitle": "Découvrez toutes nos spécialités ivoiriennes authentiques, prêtes à déguster.",
+        "filter_all": "Tous",
+        "dietary_all": "Tous les régimes",
+        "dietary_végétarien": "Végétarien",
+        "dietary_épicé": "Épicé",
+        "dietary_halal": "Halal",
+        "sort_label": "Trier par :",
+        "sort_featured": "Mis en avant",
+        "sort_price_asc": "Prix croissant",
+        "sort_price_desc": "Prix décroissant",
+        "sort_name": "Nom (A-Z)",
+        "no_products": "Aucun produit ne correspond à vos critères.",
+        "info": {
+            "shipping_title": "Livraison rapide",
+            "shipping_desc": "Gratuite dès 35 $CAD d'achat partout au Québec et au Canada.",
+            "quality_title": "Qualité artisanale",
+            "quality_desc": "Recettes 100 % naturelles sans conservateurs ajoutés.",
+            "payment_title": "Paiement sécurisé",
+            "payment_desc": "Transactions chiffrées via Stripe (Visa, Mastercard, Apple Pay).",
+            "service_title": "Service à l'écoute",
+            "service_desc": "Une équipe disponible pour répondre à toutes vos questions."
+        }
+    },
+    "cart": {
+        "title": "Votre Panier",
+        "empty": "Votre panier est vide",
+        "empty_subtitle": "Découvrez nos spécialités ivoiriennes et commencez vos achats.",
+        "continue_shopping": "Continuer mes achats",
+        "clear_cart": "Vider le panier",
+        "summary": "Récapitulatif",
+        "subtotal": "Sous-total",
+        "coupon_placeholder": "Code promo",
+        "coupon_apply": "Appliquer",
+        "discount": "Remise",
+        "shipping": "Livraison",
+        "shipping_free": "Gratuite",
+        "shipping_progress": "Plus que {{amount}} $CAD pour la livraison gratuite !",
+        "shipping_unlocked": "Livraison gratuite débloquée !",
+        "tax_tps": "TPS (5 %)",
+        "tax_tvq": "TVQ (9,975 %)",
+        "total": "Total estimé"
     }
 }

@@ -106,7 +106,9 @@ export default function Header() {
                                 <span className="user-name">
                                     {user?.first_name}
                                     {user?.loyalty_profile?.points > 0 && (
-                                        <span style={{ color: '#f39c12', marginLeft: '5px' }}>⭐ {user.loyalty_profile.points}</span>
+                                        <span className="tabular-nums" style={{ color: 'var(--color-orange)', marginLeft: '6px', fontWeight: 600 }}>
+                                            {user.loyalty_profile.points} pts
+                                        </span>
                                     )}
                                 </span>
                             </motion.button>
@@ -125,10 +127,10 @@ export default function Header() {
                                         </div>
                                         <Link to="/profil" className="dropdown-link">{t('nav.profile')}</Link>
                                         <Link to="/commandes" className="dropdown-link">{t('nav.orders_history', 'Mes commandes')}</Link>
-                                        <Link to="/fidelite" className="dropdown-link">⭐ {t('nav.loyalty')}</Link>
+                                        <Link to="/fidelite" className="dropdown-link">{t('nav.loyalty')}</Link>
                                         {user?.role === 'admin' && (
-                                            <Link to="/admin/dashboard" className="dropdown-link" style={{ color: 'var(--color-primary)', fontWeight: 'bold' }}>
-                                                📊 Dashboard Admin
+                                            <Link to="/admin/dashboard" className="dropdown-link" style={{ color: 'var(--color-orange)', fontWeight: 'bold' }}>
+                                                Dashboard Admin
                                             </Link>
                                         )}
                                         <button onClick={handleLogout} className="dropdown-link logout-btn">
@@ -151,15 +153,26 @@ export default function Header() {
                     )}
 
                     {/* Wishlist */}
-                    <Link to="/favoris" className="cart-btn-wrapper">
+                    <Link to="/favoris" className="cart-btn-wrapper" aria-label="Mes favoris">
                         <motion.div
                             className="cart-btn"
-                            whileHover={{ scale: 1.1 }}
-                            whileTap={{ scale: 0.9 }}
-                            style={{ padding: '0 5px' }}
+                            whileHover={{ scale: 1.08 }}
+                            whileTap={{ scale: 0.94 }}
+                            style={{ color: wishlist.length > 0 ? '#E11D48' : undefined }}
                         >
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                            <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="21"
+                                height="21"
+                                viewBox="0 0 24 24"
+                                fill={wishlist.length > 0 ? 'currentColor' : 'none'}
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                aria-hidden="true"
+                            >
+                                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
                             </svg>
                             <AnimatePresence>
                                 {wishlist.length > 0 && (
@@ -178,7 +191,7 @@ export default function Header() {
                     </Link>
 
                     {/* Cart */}
-                    <Link to="/panier" className="cart-btn-wrapper">
+                    <Link to="/panier" className="cart-btn-wrapper" aria-label="Mon panier">
                         <motion.div
                             className="cart-btn"
                             whileHover={{ scale: 1.1 }}
